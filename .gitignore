@@ -1,0 +1,7 @@
+# Ignorar archivos locales y claves
+FromIA
+.env
+*.pem
+*.ppk
+.DS_Store
+Thumbs.db
