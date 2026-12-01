@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<div class="dashboard-wrapper">
+  <aside th:replace="~{fragments/layout :: sidebarCliente('inicio')}"></aside>
+
+  <!-- Contenido Cliente -->
+  <main class="main-panel">
+    <h1 class="welcome-title">Bienvenido, <span th:text="${nombre}">Cliente</span> 👋</h1>
+    <p class="welcome-subtitle">
+      <th:block th:if="${suscripcion != null}">
+        <th:block th:if="${suscripcion.estadoReal == 'activa'}">
+          Plan <strong th:text="${suscripcion.nombrePlan}">Plan</strong> activo · Próxima factura:
+          <span th:text="${#temporals.format(suscripcion.fechaFin, 'dd/MM/yyyy')}"></span>
+        </th:block>
+        <th:block th:if="${suscripcion.estadoReal == 'vencida'}">
+          Plan <strong th:text="${suscripcion.nombrePlan}">Plan</strong>
+          <span style="color: #ff6b6b; font-weight: 600;">expirado el <span th:text="${#temporals.format(suscripcion.fechaFin, 'dd/MM/yyyy')}"></span></span> ·
+          <a th:href="@{/cliente/membresia}" style="color: #2ecc71; text-decoration: underline; font-weight: 600;">Renovar ahora</a>
+        </th:block>
+        <th:block th:if="${suscripcion.estadoReal != 'activa' and suscripcion.estadoReal != 'vencida'}">
+          Plan <strong th:text="${suscripcion.nombrePlan}">Plan</strong> (<span th:text="${#strings.capitalize(suscripcion.estadoReal)}"></span>)
+        </th:block>
+      </th:block>
+      <th:block th:if="${suscripcion == null}">
+        Sin membresía activa · <a th:href="@{/cliente/membresia}" style="color: #2ecc71; text-decoration: underline; font-weight: 600;">Adquirir un Plan</a>
+      </th:block>
+    </p>
+
+    <!-- Métricas del Cliente -->
+    <div class="stats-grid">
+      <div class="stat-card-custom">
+        <div class="stat-header">
+          <span class="stat-header-label">PROYECTOS ACTIVOS</span>
+          <i class="bi bi-folder stat-header-icon"></i>
+        </div>
+        <div class="stat-number" th:text="${totalActivos}">0</div>
+        <span class="stat-pill stat-pill-green">En tu cuenta</span>
+      </div>
+
+      <div class="stat-card-custom">
+        <div class="stat-header">
+          <span class="stat-header-label">PLAN CONTRATADO</span>
+          <i class="bi bi-gem stat-header-icon"></i>
+        </div>
+        <div class="stat-number" style="font-size: 1.6rem; font-weight: 700; padding-top: 8px;"
+             th:text="${suscripcion != null ? suscripcion.nombrePlan : 'Gratuito'}">Gratuito</div>
+
+        <span class="stat-pill stat-pill-green" th:if="${suscripcion != null and suscripcion.estadoReal == 'activa'}">
+          Activo (<span th:text="${suscripcion.ciclo}"></span>)
+        </span>
+        <span class="stat-pill" th:if="${suscripcion != null and suscripcion.estadoReal == 'vencida'}"
+              style="background: rgba(231, 76, 60, 0.2); color: #ff6b6b; border: 1px solid rgba(231, 76, 60, 0.4);">
+          Vencido
+        </span>
+        <span class="stat-pill stat-pill-gray" th:if="${suscripcion == null or (suscripcion.estadoReal != 'activa' and suscripcion.estadoReal != 'vencida')}">
+          Básico
+        </span>
+      </div>
+
+      <div class="stat-card-custom">
+        <div class="stat-header">
+          <span class="stat-header-label">DÍAS RESTANTES</span>
+          <i class="bi bi-clock stat-header-icon"></i>
+        </div>
+        <div class="stat-number" th:text="${diasRestantes}">0</div>
+        <span class="stat-pill stat-pill-green" th:if="${suscripcion != null and suscripcion.estadoReal == 'activa'}">del periodo</span>
+        <span class="stat-pill" th:if="${suscripcion != null and suscripcion.estadoReal == 'vencida'}"
+              style="background: rgba(231, 76, 60, 0.2); color: #ff6b6b;">Expirado</span>
+        <span class="stat-pill stat-pill-gray" th:if="${suscripcion == null or (suscripcion.estadoReal != 'activa' and suscripcion.estadoReal != 'vencida')}">sin periodo</span>
+      </div>
+    </div>
+
+    <!-- Proyectos recientes -->
+    <div class="projects-box">
+      <div class="projects-top">
+        <h2>Proyectos recientes</h2>
+        <div class="d-flex align-items-center gap-3">
+          <a th:href="@{/cliente/proyectos}" class="btn-formai-primary btn-sm">
+            <i class="bi bi-plus-lg me-1"></i> Nuevo Proyecto
+          </a>
+          <a th:href="@{/cliente/proyectos}">Ver todos &rarr;</a>
+        </div>
+      </div>
+
+      <div class="projects-table-header">
+        <span>PROYECTO</span>
+        <span>TIPO</span>
+        <span>MODIFICADO</span>
+        <span style="text-align: right;">ESTADO</span>
+      </div>
+
+      <th:block th:if="${!#lists.isEmpty(proyectos)}">
+        <div class="project-row" th:each="p, stat : ${proyectos}" th:if="${stat.index < 5}">
+          <div>
+            <span class="text-white fw-semibold">
+              <i class="bi bi-folder-fill me-2 text-warning"></i>
+              <span th:text="${p.nombPatron}">Proyecto</span>
+            </span>
+            <div th:if="${p.descPatron != null and !p.descPatron.isEmpty()}"
+                 style="font-size: 0.78rem; color: #8a87a2; margin-left: 26px;"
+                 th:text="${p.descPatron}"></div>
+          </div>
+          <div>
+            <span class="badge bg-secondary" style="font-size: 0.75rem; text-transform: capitalize;"
+                  th:text="${p.tipoPatron}">patronaje</span>
+          </div>
+          <div style="color: #8c89a4; font-size: 0.82rem;"
+               th:text="${p.fechaCreacion != null ? #temporals.format(p.fechaCreacion, 'dd/MM/yyyy') : ''}"></div>
+          <div style="text-align: right;">
+            <span class="stat-pill stat-pill-green" style="text-transform: capitalize;"
+                  th:text="${p.estadoPatron}">activo</span>
+          </div>
+        </div>
+      </th:block>
+
+      <div class="empty-projects-state" th:if="${#lists.isEmpty(proyectos)}">
+        <i class="bi bi-folder2-open fs-2 d-block mb-2 text-secondary"></i>
+        No tienes proyectos aún en tu cuenta.<br>
+        <a th:href="@{/cliente/proyectos}" class="btn-formai-primary btn-sm mt-3">
+          <i class="bi bi-plus-lg me-1"></i> Crear mi primer proyecto
+        </a>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

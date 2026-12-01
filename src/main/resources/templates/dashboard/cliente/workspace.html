@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<style>
+  body { overflow: hidden !important; }
+  .workspace-layout {
+    display: grid; grid-template-columns: 68px 1fr; width: 100vw; height: calc(100vh - 65px);
+    background-color: #050508; overflow: hidden; font-family: 'Montserrat', sans-serif;
+  }
+  .workspace-sidebar {
+    grid-column: 1 / 2; background: #090615; border-right: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex; flex-direction: column; align-items: center; padding: 14px 0; gap: 6px; user-select: none; z-index: 25;
+  }
+  .sidebar-divider { width: 36px; height: 1px; background: rgba(255, 255, 255, 0.1); margin: 6px 0; }
+  .tool-btn {
+    width: 44px; height: 44px; border-radius: 12px; border: 1px solid transparent; background: transparent;
+    color: #94a3b8; font-size: 1.25rem; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all 0.2s ease; position: relative; user-select: none;
+  }
+  .tool-btn:hover { background: rgba(124, 58, 237, 0.2); color: #ffffff; border-color: rgba(124, 58, 237, 0.4); transform: translateY(-1px); }
+  .tool-btn.active {
+    background: linear-gradient(135deg, rgba(124, 58, 237, 0.4) 0%, rgba(99, 102, 241, 0.4) 100%) !important;
+    color: #ffffff !important; border-color: #7c3aed !important; box-shadow: 0 0 14px rgba(124, 58, 237, 0.5) !important;
+  }
+  .tool-btn::after {
+    content: attr(data-tooltip); position: absolute; left: calc(100% + 10px); top: 50%; transform: translateY(-50%);
+    background: #1e153a; color: #ffffff; font-size: 0.72rem; font-weight: 600; padding: 5px 11px; border-radius: 6px;
+    white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.15s ease;
+    border: 1px solid rgba(255, 255, 255, 0.15); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); z-index: 100;
+  }
+  .tool-btn:hover::after { opacity: 1; }
+  .workspace-canvas-area { grid-column: 2 / 3; display: flex; flex-direction: column; background-color: #07040f; position: relative; overflow: hidden; }
+  .canvas-topbar {
+    min-height: 48px; background: #0c081d; border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 16px; gap: 12px;
+    flex-wrap: nowrap; flex-shrink: 0; z-index: 20; user-select: none;
+  }
+  .canvas-topbar-left, .canvas-topbar-center, .canvas-topbar-right { display: flex; align-items: center; gap: 10px; }
+  .canvas-topbar-title {
+    font-size: 0.85rem; font-weight: 700; color: #ffffff; letter-spacing: 0.3px; max-width: 220px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .canvas-topbar-badge {
+    font-size: 0.68rem; font-weight: 700; background: rgba(124, 58, 237, 0.25); color: #c4b5fd;
+    border: 1px solid rgba(124, 58, 237, 0.5); padding: 2px 8px; border-radius: 6px; text-transform: uppercase;
+  }
+  .color-dot { width: 22px; height: 22px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; transition: all 0.2s ease; }
+  .color-dot:hover { transform: scale(1.18); }
+  .color-dot.active { border-color: #ffffff; box-shadow: 0 0 10px currentColor; transform: scale(1.1); }
+  .btn-topbar {
+    padding: 6px 13px; font-size: 0.78rem; font-weight: 600; border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.05); color: #e2e8f0;
+    display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s ease; cursor: pointer; text-decoration: none; user-select: none;
+  }
+  .btn-topbar:hover { background: rgba(255, 255, 255, 0.14); color: #ffffff; border-color: rgba(255, 255, 255, 0.3); }
+  .btn-topbar-primary {
+    background: linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%); border-color: #7c3aed; color: #ffffff;
+    font-weight: 700; box-shadow: 0 2px 10px rgba(124, 58, 237, 0.35);
+  }
+  .btn-topbar-primary:hover { background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%); box-shadow: 0 4px 14px rgba(124, 58, 237, 0.55); color: #ffffff; }
+  .canvas-wrapper {
+    flex: 1; position: relative; overflow: hidden; background-color: #0b0817;
+    background-image: linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+  #lienzoPatronaje { display: block; position: absolute; top: 0; left: 0; cursor: crosshair; touch-action: none; }
+  #lienzoPatronaje.eraser-cursor { cursor: cell; }
+  .canvas-statusbar {
+    height: 30px; background: #090615; border-top: 1px solid rgba(255, 255, 255, 0.06);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 16px;
+    flex-shrink: 0; font-size: 0.72rem; color: #8a87a2; user-select: none; z-index: 15;
+  }
+  .statusbar-group { display: flex; align-items: center; gap: 20px; }
+  .statusbar-item { display: flex; align-items: center; gap: 6px; }
+  .statusbar-item i { color: #7c3aed; }
+  .modal-workspace { background: #0f0a21; border: 1px solid rgba(124, 58, 237, 0.35); border-radius: 16px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6); }
+</style>
+
+<main class="workspace-layout">
+  <!-- SIDEBAR DE HERRAMIENTAS -->
+  <aside class="workspace-sidebar" role="toolbar" aria-label="Herramientas de patronaje">
+    <button type="button" class="tool-btn active" data-tool="pen" data-tooltip="Pluma (P)" title="Dibujo libre"><i class="bi bi-pencil-fill"></i></button>
+    <button type="button" class="tool-btn" data-tool="line" data-tooltip="Línea recta (L - Shift para 45°)" title="Línea recta con medición"><i class="bi bi-slash-lg"></i></button>
+    <button type="button" class="tool-btn" data-tool="rect" data-tooltip="Rectángulo (R)" title="Dibujar rectángulo"><i class="bi bi-square"></i></button>
+    <button type="button" class="tool-btn" data-tool="ellipse" data-tooltip="Elipse / Círculo (O)" title="Dibujar elipse o círculo"><i class="bi bi-circle"></i></button>
+    <button type="button" class="tool-btn" data-tool="curve" data-tooltip="Curva Bézier (C)" title="Curva Bézier"><i class="bi bi-bezier"></i></button>
+    <button type="button" class="tool-btn" data-tool="text" data-tooltip="Texto / Rotulación (T)" title="Texto"><i class="bi bi-cursor-text"></i></button>
+    <div class="sidebar-divider" role="separator"></div>
+    <button type="button" class="tool-btn" data-tool="select" data-tooltip="Seleccionar (S)" title="Seleccionar y mover"><i class="bi bi-cursor-fill"></i></button>
+    <button type="button" class="tool-btn" data-tool="eraser" data-tooltip="Borrador (E)" title="Borrador de precisión"><i class="bi bi-eraser-fill"></i></button>
+    <div class="sidebar-divider" role="separator"></div>
+    <button type="button" class="tool-btn" data-tool="clear" data-tooltip="Limpiar lienzo" title="Limpiar todo el lienzo"><i class="bi bi-trash3"></i></button>
+  </aside>
+
+  <!-- ÁREA PRINCIPAL CANVAS -->
+  <section class="workspace-canvas-area" aria-label="Lienzo de dibujo de patrones">
+    <div class="canvas-topbar">
+      <div class="canvas-topbar-left">
+        <a th:href="@{/cliente/proyectos}" class="btn-topbar" title="Volver al listado de proyectos">
+          <i class="bi bi-arrow-left"></i>
+          <span class="d-none d-lg-inline">Proyectos</span>
+        </a>
+        <button type="button" class="btn-topbar" id="btnNuevoProyecto"><i class="bi bi-file-earmark-plus text-success"></i><span>Nuevo</span></button>
+        <button type="button" class="btn-topbar" id="btnAbrirModalProyectos"><i class="bi bi-folder2-open text-warning"></i><span>Abrir</span></button>
+        <span class="canvas-topbar-title" id="lblNombrePatron" th:title="${nombrePatronInicial}" th:text="${nombrePatronInicial}">Patrón sin título</span>
+        <span class="canvas-topbar-badge" id="lblBadgeEstado" th:text="${patronCargado != null ? 'Proyecto #' + idPatronInicial : 'Nuevo Proyecto'}">Nuevo Proyecto</span>
+      </div>
+
+      <div class="canvas-topbar-center d-none d-md-flex">
+        <div class="d-flex align-items-center gap-2 px-2 py-1 rounded-pill" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08);">
+          <div class="color-dot active" data-color="#ffffff" style="background: #ffffff;" title="Blanco"></div>
+          <div class="color-dot" data-color="#00f2fe" style="background: #00f2fe;" title="Cian FormAI"></div>
+          <div class="color-dot" data-color="#a855f7" style="background: #a855f7;" title="Púrpura FormAI"></div>
+          <div class="color-dot" data-color="#10b981" style="background: #10b981;" title="Verde Esmeralda"></div>
+          <div class="color-dot" data-color="#f59e0b" style="background: #f59e0b;" title="Ámbar"></div>
+          <div class="color-dot" data-color="#ef4444" style="background: #ef4444;" title="Rojo Coral"></div>
+          <input type="color" id="pickerColorPersonalizado" value="#ffffff" style="width: 22px; height: 22px; border: none; padding: 0; background: transparent; cursor: pointer; border-radius: 50%;" title="Color personalizado">
+        </div>
+
+        <select id="selectGrosor" class="form-select form-select-sm" style="background: #150f2b; color: #ffffff; border: 1px solid rgba(255,255,255,0.1); width: 135px; font-size: 0.75rem; cursor: pointer;">
+          <option value="1">1px (Fino)</option>
+          <option value="2" selected>2px (Normal)</option>
+          <option value="4">4px (Grueso)</option>
+          <option value="8">8px (Marcador)</option>
+        </select>
+      </div>
+
+      <div class="canvas-topbar-right">
+        <button type="button" class="btn-topbar" id="btnDeshacer" title="Deshacer (Ctrl+Z)"><i class="bi bi-arrow-counterclockwise"></i></button>
+        <button type="button" class="btn-topbar" id="btnRehacer" title="Rehacer (Ctrl+Y)"><i class="bi bi-arrow-clockwise"></i></button>
+        <button type="button" class="btn-topbar" id="btnExportarPng" title="Descargar imagen PNG del trazo"><i class="bi bi-file-image"></i><span class="d-none d-sm-inline">Exportar</span></button>
+        <button type="button" class="btn-topbar btn-topbar-primary" id="btnAbrirModalGuardar"><i class="bi bi-floppy-fill"></i><span>Guardar</span></button>
+      </div>
+    </div>
+
+    <div class="canvas-wrapper" id="canvasWrapper">
+      <canvas id="lienzoPatronaje" th:attr="data-imagen-inicial=${imagenInicial}" aria-label="Lienzo de dibujo y patronaje textil"></canvas>
+    </div>
+
+    <div class="canvas-statusbar">
+      <div class="statusbar-group">
+        <span class="statusbar-item" id="statusCoords">
+          <i class="bi bi-crosshair"></i>
+          <span id="coordX">0</span>, <span id="coordY">0</span> px &nbsp;(<span id="coordCm">0.0, 0.0</span> cm)
+        </span>
+        <span class="statusbar-item" id="statusTool">
+          <i class="bi bi-tools"></i>
+          Herramienta: <strong id="activeTool" class="text-light ms-1">Pluma</strong>
+        </span>
+      </div>
+      <div class="statusbar-group d-none d-md-flex">
+        <span class="statusbar-item" style="color: #635f79;">
+          <i class="bi bi-info-circle"></i>
+          Atajos: [Shift] Snap 45° &nbsp;|&nbsp; [Ctrl+Z] Deshacer &nbsp;|&nbsp; [Enter] Fijar Texto
+        </span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- MODAL GUARDAR PROYECTO -->
+<div class="modal fade" id="modalGuardarPatron" tabindex="-1" aria-labelledby="modalGuardarPatronLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content modal-workspace">
+      <div class="modal-header border-bottom" style="border-color: rgba(255,255,255,0.08) !important;">
+        <h5 class="modal-title text-white fw-bold d-flex align-items-center gap-2" id="modalGuardarPatronLabel">
+          <i class="bi bi-cloud-arrow-up-fill text-primary"></i>
+          <span th:text="${patronCargado != null ? 'Guardar Cambios del Proyecto' : 'Guardar Nuevo Proyecto'}">Guardar Proyecto</span>
+        </h5>
+        <button type="button" class="btn-close btn-close-white btn-cerrar-modal" aria-label="Cerrar"></button>
+      </div>
+
+      <form id="formGuardarPatron" method="POST" th:action="@{/cliente/workspace/guardar}">
+        <input type="hidden" name="id_patron" id="guardarIdPatron" th:value="${idPatronInicial}">
+        <input type="hidden" name="imagen_base64" id="guardarImagenBase64">
+        <input type="hidden" name="archivo_json" id="guardarArchivoJson">
+
+        <div class="modal-body p-4">
+          <div class="mb-3">
+            <label for="guardarNombre" class="form-label text-light fw-semibold" style="font-size: 0.85rem;">Nombre del Proyecto *</label>
+            <input type="text" id="guardarNombre" name="nomb_patron" class="form-control"
+                   th:value="${nombrePatronInicial != 'Patrón sin título' ? nombrePatronInicial : 'Mi Trazo FormAI'}"
+                   style="background: #16102a; border: 1px solid rgba(255,255,255,0.12); color: #fff;" required maxlength="120">
+          </div>
+          <div class="mb-3">
+            <label for="guardarTipo" class="form-label text-light fw-semibold" style="font-size: 0.85rem;">Tipo de Proyecto *</label>
+            <select id="guardarTipo" name="tipo_patron" class="form-select" style="background: #16102a; border: 1px solid rgba(255,255,255,0.12); color: #fff;" required>
+              <option value="patronaje" th:selected="${tipoPatronInicial == 'patronaje'}">Patronaje (Molde / Trazo)</option>
+              <option value="diseño" th:selected="${tipoPatronInicial == 'diseño'}">Diseño Textil</option>
+              <option value="3d" th:selected="${tipoPatronInicial == '3d'}">Simulación 3D</option>
+              <option value="mixto" th:selected="${tipoPatronInicial == 'mixto'}">Mixto</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label for="guardarDesc" class="form-label text-light fw-semibold" style="font-size: 0.85rem;">Descripción o Notas</label>
+            <textarea id="guardarDesc" name="desc_patron" class="form-control" rows="3"
+                      placeholder="Medidas, holguras, detalles de confección..."
+                      style="background: #16102a; border: 1px solid rgba(255,255,255,0.12); color: #fff;"
+                      th:text="${descPatronInicial}"></textarea>
+          </div>
+          <div class="form-check mb-2" th:if="${patronCargado != null}">
+            <input class="form-check-input" type="checkbox" id="checkGuardarComoNuevo" name="guardar_como_nuevo" value="1">
+            <label class="form-check-label text-light" for="checkGuardarComoNuevo" style="font-size: 0.85rem;">
+              Guardar como un proyecto nuevo independiente (hacer copia)
+            </label>
+          </div>
+        </div>
+
+        <div class="modal-footer border-top" style="border-color: rgba(255,255,255,0.08) !important;">
+          <button type="button" class="btn btn-secondary btn-cerrar-modal" style="border-radius: 8px;">Cancelar</button>
+          <button type="submit" class="btn btn-primary fw-bold" id="btnSubmitGuardar" style="border-radius: 8px; background: linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%); border: none;">
+            <i class="bi bi-check-circle-fill me-1"></i> Confirmar y Guardar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL ELEGIR PROYECTO -->
+<div class="modal fade" id="modalElegirProyecto" tabindex="-1" aria-labelledby="modalElegirProyectoLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content modal-workspace">
+      <div class="modal-header border-bottom" style="border-color: rgba(255,255,255,0.08) !important;">
+        <div class="d-flex align-items-center gap-2">
+          <div style="width: 38px; height: 38px; border-radius: 10px; background: rgba(124, 58, 237, 0.2); display: flex; align-items: center; justify-content: center; color: #a855f7; font-size: 1.2rem;">
+            <i class="bi bi-folder2-open"></i>
+          </div>
+          <div>
+            <h5 class="modal-title text-white fw-bold mb-0" id="modalElegirProyectoLabel">Mis Proyectos de Patronaje</h5>
+            <div style="font-size: 0.78rem; color: #8a87a2;">Selecciona un proyecto para abrirlo en el lienzo o inicia uno nuevo</div>
+          </div>
+        </div>
+        <button type="button" class="btn-close btn-close-white btn-cerrar-modal-proyectos" aria-label="Cerrar"></button>
+      </div>
+
+      <div class="modal-body p-3 p-md-4">
+        <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+          <div class="input-group" style="max-width: 380px;">
+            <span class="input-group-text" style="background: #16102a; border-color: rgba(255,255,255,0.12); color: #8a87a2;">
+              <i class="bi bi-search"></i>
+            </span>
+            <input type="text" id="filtroProyectosModal" class="form-control" placeholder="Buscar por nombre o tipo..." style="background: #16102a; border-color: rgba(255,255,255,0.12); color: #fff; font-size: 0.85rem;">
+          </div>
+          <button type="button" class="btn btn-sm btn-outline-success fw-semibold d-flex align-items-center gap-1" id="btnNuevoDesdeModal" style="border-radius: 8px; padding: 7px 16px;">
+            <i class="bi bi-plus-circle-fill"></i> Iniciar Proyecto en Blanco
+          </button>
+        </div>
+
+        <div class="proyectos-modal-scroll" style="max-height: 400px; overflow-y: auto; padding-right: 4px;">
+          <div th:if="${!#lists.isEmpty(proyectos)}" class="row g-2" id="gridProyectosModal">
+            <div class="col-12 col-md-6 item-proyecto-modal" th:each="pr : ${proyectos}"
+                 th:with="esActual=${idPatronInicial == pr.idPatron}, tipoPr=${#strings.toLowerCase(pr.tipoPatron)}"
+                 th:attr="data-nombre=${#strings.toLowerCase(pr.nombPatron)}, data-tipo=${tipoPr}">
+              <div class="p-3 rounded-3 d-flex align-items-center justify-content-between h-100"
+                   th:style="'background:' + (${esActual} ? 'rgba(124, 58, 237, 0.15)' : '#130c25') + '; border: 1px solid ' + (${esActual} ? '#7c3aed' : 'rgba(255,255,255,0.08)')">
+                <div class="d-flex align-items-center gap-3 overflow-hidden">
+                  <div style="width: 46px; height: 46px; min-width: 46px; border-radius: 8px; background: #1c1438; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; color: #a5b4fc; overflow: hidden; border: 1px solid rgba(255,255,255,0.1);">
+                    <img th:if="${pr.ubicacion != null and !pr.ubicacion.isEmpty()}" th:src="@{'/' + ${pr.ubicacion}}" alt="Preview" style="width: 100%; height: 100%; object-fit: cover;">
+                    <i th:if="${pr.ubicacion == null or pr.ubicacion.isEmpty()}" class="bi bi-vector-pen"></i>
+                  </div>
+                  <div class="overflow-hidden">
+                    <div class="d-flex align-items-center gap-2">
+                      <h6 class="text-white fw-bold mb-0 text-truncate" style="font-size: 0.88rem;" th:title="${pr.nombPatron}" th:text="${pr.nombPatron}"></h6>
+                      <span th:if="${esActual}" class="badge bg-success" style="font-size: 0.65rem;">Abierto</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 mt-1">
+                      <span class="badge" style="background: rgba(255,255,255,0.06); color: #a855f7; font-size: 0.68rem; text-transform: uppercase;" th:text="${pr.tipoPatron}"></span>
+                      <span style="font-size: 0.72rem; color: #716c87;" th:text="${pr.fechaCreacion != null ? #temporals.format(pr.fechaCreacion, 'dd/MM/yyyy') : ''}"></span>
+                    </div>
+                  </div>
+                </div>
+                <div>
+                  <button th:if="${esActual}" type="button" class="btn btn-sm btn-outline-light disabled" style="font-size: 0.75rem; border-radius: 6px;" disabled>En uso</button>
+                  <button th:if="${!esActual}" type="button" class="btn btn-sm btn-primary fw-semibold btn-cargar-proyecto"
+                          th:attr="data-id=${pr.idPatron}, data-nombre=${pr.nombPatron}"
+                          style="font-size: 0.75rem; border-radius: 6px; background: #7c3aed; border-color: #7c3aed;">
+                    <i class="bi bi-box-arrow-in-right me-1"></i> Abrir
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div th:if="${#lists.isEmpty(proyectos)}" class="text-center py-4 text-muted">
+            <i class="bi bi-folder2-open fs-1 d-block mb-2 text-secondary"></i>
+            Aún no tienes otros proyectos guardados en tu cuenta.
+          </div>
+          <div id="noResultadosFiltro" class="text-center py-4 text-muted d-none">
+            <i class="bi bi-search fs-2 d-block mb-2"></i>
+            No se encontraron proyectos con ese término.
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer border-top" style="border-color: rgba(255,255,255,0.08) !important;">
+        <button type="button" class="btn btn-secondary btn-cerrar-modal-proyectos" style="border-radius: 8px;">Cerrar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script th:src="@{/js/workspace.js}"></script>
+</body>
+</html>

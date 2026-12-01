@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="contenido">
+  <!-- Encabezado Institucional del Reporte -->
+  <div class="p-3 mb-4 rounded-3 d-flex justify-content-between align-items-center flex-wrap gap-2"
+       style="background: linear-gradient(135deg, rgba(30, 20, 61, 0.9) 0%, rgba(15, 10, 33, 0.9) 100%); border: 1px solid rgba(124, 58, 237, 0.35);">
+    <div>
+      <h3 class="fw-bold mb-1" style="color: #ffffff; letter-spacing: 0.5px;">
+        <i class="bi bi-file-earmark-bar-graph-fill me-2 text-primary"></i>
+        FormAI &bull;
+        <span th:if="${tipoReporte == 'ingresos'}">Reporte Financiero de Ingresos y Transacciones</span>
+        <span th:if="${tipoReporte == 'usuarios'}">Reporte General de Usuarios y Membresías</span>
+        <span th:if="${tipoReporte == 'proyectos'}">Reporte de Proyectos y Producción Digital</span>
+      </h3>
+      <span style="font-size: 0.84rem; color: #a5b4fc;">
+        Período: <strong th:text="${#temporals.format(fechaInicio, 'dd/MM/yyyy')}"></strong> al <strong th:text="${#temporals.format(fechaFin, 'dd/MM/yyyy')}"></strong>
+        <span class="badge ms-2" style="background: rgba(34, 197, 94, 0.2); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.3);">
+          <i class="bi bi-lightning-charge-fill me-1"></i> Actualizado en tiempo real
+        </span>
+      </span>
+    </div>
+    <div class="text-md-end text-start">
+      <div style="font-size: 0.8rem; color: #94a3b8;">Generado por: <span class="text-white fw-semibold" th:text="${nombre}">Admin</span></div>
+      <div style="font-size: 0.75rem; color: #64748b;">Fecha de emisión: <span th:text="${#temporals.format(fechaEmision, 'dd/MM/yyyy HH:mm:ss')}"></span></div>
+    </div>
+  </div>
+
+  <!-- CASO 1: INGRESOS -->
+  <th:block th:if="${tipoReporte == 'ingresos'}">
+    <div class="stats-grid mb-4">
+      <div class="stat-card-custom">
+        <div class="stat-header">
+          <span class="stat-header-label">TOTAL INGRESOS EN RANGO</span>
+          <i class="bi bi-cash-coin stat-header-icon text-success"></i>
+        </div>
+        <div class="stat-number text-success">$<span th:text="${#numbers.formatDecimal(totalRango, 1, 2)}">0.00</span></div>
+        <span class="stat-pill stat-pill-green">Ingresos del rango</span>
+      </div>
+
+      <div class="stat-card-custom">
+        <div class="stat-header">
+          <span class="stat-header-label">TRANSACCIONES DEL PERÍODO</span>
+          <i class="bi bi-receipt stat-header-icon text-info"></i>
+        </div>
+        <div class="stat-number text-info" th:text="${#lists.size(transacciones)}">0</div>
+        <span class="stat-pill" style="background: rgba(14, 165, 233, 0.15); color: #7dd3fc; border: 1px solid rgba(14, 165, 233, 0.3);">En rango</span>
+      </div>
+
+      <div class="stat-card-custom">
+        <div class="stat-header">
+          <span class="stat-header-label">TICKET PROMEDIO</span>
+          <i class="bi bi-calculator stat-header-icon text-warning"></i>
+        </div>
+        <div class="stat-number text-warning">$<span th:text="${#numbers.formatDecimal(promedioRango, 1, 2)}">0.00</span></div>
+        <span class="stat-pill" style="background: rgba(234, 179, 8, 0.15); color: #facc15; border: 1px solid rgba(234, 179, 8, 0.3);">USD por pago</span>
+      </div>
+
+      <div class="stat-card-custom">
+        <div class="stat-header">
+          <span class="stat-header-label">TOTAL HISTÓRICO GLOBAL</span>
+          <i class="bi bi-vault stat-header-icon"></i>
+        </div>
+        <div class="stat-number">$<span th:text="${#numbers.formatDecimal(totalIngresos, 1, 2)}">0.00</span></div>
+        <span class="stat-pill stat-pill-gray">Todas las fechas</span>
+      </div>
+    </div>
+
+    <!-- Desglose Diario -->
+    <div class="projects-box mb-4">
+      <div class="projects-top">
+        <h2 class="mb-1">Desglose Diario de Facturación</h2>
+        <span style="font-size: 0.85rem; color: #a5b4fc;">Agrupado por día en el rango seleccionado</span>
+      </div>
+
+      <div class="table-responsive mt-3">
+        <table class="table table-dark table-hover mb-0 align-middle" style="background: transparent;">
+          <thead>
+            <tr style="color: #94a3b8; font-size: 0.75rem; text-transform: uppercase; border-bottom: 1px solid rgba(255,255,255,0.1);">
+              <th>Fecha</th>
+              <th>Cantidad de Pagos</th>
+              <th>Total Ingresos ($USD)</th>
+              <th style="min-width: 140px;">Volumen Relativo</th>
+            </tr>
+          </thead>
+          <tbody style="font-size: 0.88rem;">
+            <tr th:each="dia : ${reporteIngresos}" style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+              <td class="fw-semibold text-white">
+                <i class="bi bi-calendar3 me-2 text-info"></i>
+                <span th:text="${#temporals.format(dia.fecha, 'dd/MM/yyyy')}"></span>
+              </td>
+              <td>
+                <span class="badge" style="background: rgba(99, 102, 241, 0.2); color: #a5b4fc; border: 1px solid rgba(99, 102, 241, 0.3);">
+                  <span th:text="${dia.numPagos}">0</span> pago(s)
+                </span>
+              </td>
+              <td class="fw-bold text-success" style="font-size: 0.95rem;">
+                $<span th:text="${#numbers.formatDecimal(dia.totalIngresos, 1, 2)}">0.00</span> USD
+              </td>
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  <div class="progress flex-grow-1" style="height: 8px; background: rgba(255,255,255,0.08); border-radius: 4px;">
+                    <div class="progress-bar" role="progressbar"
+                         th:style="'width:' + ${dia.porcentaje} + '%; background: linear-gradient(90deg, #6366f1 0%, #a855f7 100%); border-radius: 4px;'"></div>
+                  </div>
+                  <span style="font-size: 0.75rem; color: #94a3b8; width: 35px;" th:text="${dia.porcentaje + '%'}">0%</span>
+                </div>
+              </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(reporteIngresos)}">
+              <td colspan="4" class="text-center text-muted py-4">No se registraron pagos completados en este rango de fechas.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Detalle Transacciones -->
+    <div class="projects-box mb-4">
+      <div class="projects-top">
+        <h2 class="mb-1">Detalle de Transacciones Individuales (<span th:text="${#lists.size(transacciones)}">0</span>)</h2>
+        <span style="font-size: 0.85rem; color: #a5b4fc;">Registro línea por línea de compras y suscripciones</span>
+      </div>
+
+      <div class="table-responsive mt-3">
+        <table class="table table-dark table-hover mb-0 align-middle" style="background: transparent;">
+          <thead>
+            <tr style="color: #94a3b8; font-size: 0.75rem; text-transform: uppercase; border-bottom: 1px solid rgba(255,255,255,0.1);">
+              <th>ID</th>
+              <th>Fecha</th>
+              <th>Cliente</th>
+              <th>Plan</th>
+              <th>Monto</th>
+              <th>Método</th>
+              <th>N° Transacción</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody style="font-size: 0.88rem;">
+            <tr th:each="t : ${transacciones}" style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+              <td class="text-secondary fw-bold">#<span th:text="${t.idPago}"></span></td>
+              <td class="text-secondary" style="font-size: 0.82rem;" th:text="${t.creadoEn != null ? #temporals.format(t.creadoEn, 'dd/MM/yyyy HH:mm') : ''}"></td>
+              <td>
+                <div class="fw-semibold text-white" th:text="${t.usuario != null ? t.usuario.nombreCompleto : ''}"></div>
+                <div class="text-secondary" style="font-size: 0.75rem;" th:text="${t.usuario != null ? t.usuario.email : ''}"></div>
+              </td>
+              <td>
+                <span class="badge" style="background: rgba(124, 58, 237, 0.2); color: #c4b5fd; border: 1px solid rgba(124, 58, 237, 0.4);"
+                      th:text="${t.suscripcion != null and t.suscripcion.plan != null ? t.suscripcion.plan.nombrePlan : 'Sin Plan'}"></span>
+              </td>
+              <td class="fw-bold text-success">$<span th:text="${#numbers.formatDecimal(t.monto, 1, 2)}">0.00</span> <span style="font-size: 0.72rem; color: #94a3b8; font-weight: normal;">USD</span></td>
+              <td><span class="badge bg-secondary" th:text="${#strings.capitalize(t.metodo)}"></span></td>
+              <td class="text-secondary" style="font-family: monospace; font-size: 0.8rem;" th:text="${t.nroTransaccion != null and !t.nroTransaccion.isEmpty() ? t.nroTransaccion : 'N/D'}"></td>
+              <td>
+                <span th:if="${t.estado == 'completado'}" class="stat-pill stat-pill-green">Completado</span>
+                <span th:if="${t.estado != 'completado'}" class="stat-pill stat-pill-gray" th:text="${#strings.capitalize(t.estado)}"></span>
+              </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(transacciones)}">
+              <td colspan="8" class="text-center text-muted py-4">No hay transacciones registradas en este período.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </th:block>
+
+  <!-- CASO 2: USUARIOS -->
+  <th:block th:if="${tipoReporte == 'usuarios'}">
+    <div class="projects-box mb-4">
+      <div class="projects-top d-flex justify-content-between align-items-center">
+        <div>
+          <h2 class="mb-1">Directorio Consolidado de Usuarios y Membresías</h2>
+          <span style="font-size: 0.85rem; color: #a5b4fc;">Información combinada de usuarios, planes y pagos</span>
+        </div>
+        <span class="badge" style="background: rgba(99, 102, 241, 0.2); color: #a5b4fc; font-size: 0.85rem; padding: 6px 12px;">
+          Total: <span th:text="${#lists.size(usuariosReporte)}">0</span> usuarios
+        </span>
+      </div>
+
+      <div class="table-responsive mt-3">
+        <table class="table table-dark table-hover mb-0 align-middle" style="background: transparent;">
+          <thead>
+            <tr style="color: #94a3b8; font-size: 0.75rem; text-transform: uppercase; border-bottom: 1px solid rgba(255,255,255,0.1);">
+              <th>ID</th>
+              <th>Usuario</th>
+              <th>Correo</th>
+              <th>Rol</th>
+              <th>Estado</th>
+              <th>Plan Activo</th>
+              <th>Vencimiento</th>
+              <th class="text-center">Pagos</th>
+              <th class="text-end">Total Invertido</th>
+              <th>Último Pago</th>
+            </tr>
+          </thead>
+          <tbody style="font-size: 0.88rem;">
+            <tr th:each="u : ${usuariosReporte}" style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+              <td class="text-secondary fw-semibold">#<span th:text="${u.idUsuario}"></span></td>
+              <td class="fw-semibold text-white" th:text="${u.nombre + ' ' + u.apellido}"></td>
+              <td class="text-secondary" th:text="${u.email}"></td>
+              <td><span class="badge" th:classappend="${#strings.toLowerCase(u.nombRol) == 'administrador'} ? 'bg-primary' : 'bg-secondary'" th:text="${#strings.capitalize(u.nombRol)}"></span></td>
+              <td>
+                <span th:if="${u.estadoUsr == 'activo'}" class="stat-pill stat-pill-green">Activo</span>
+                <span th:if="${u.estadoUsr == 'suspendido'}" class="stat-pill" style="background: rgba(234, 179, 8, 0.15); color: #facc15;">Suspendido</span>
+                <span th:if="${u.estadoUsr == 'eliminado'}" class="stat-pill" style="background: rgba(239, 68, 68, 0.15); color: #f87171;">Dado de baja</span>
+                <span th:if="${u.estadoUsr != 'activo' and u.estadoUsr != 'suspendido' and u.estadoUsr != 'eliminado'}" class="stat-pill stat-pill-gray" th:text="${#strings.capitalize(u.estadoUsr)}"></span>
+              </td>
+              <td><span class="badge" style="background: rgba(14, 165, 233, 0.2); color: #7dd3fc;" th:text="${u.nombrePlan != null ? u.nombrePlan : 'Sin Plan'}"></span></td>
+              <td class="text-secondary" style="font-size: 0.8rem;" th:text="${u.suscripcionVence != null ? u.suscripcionVence : 'N/A'}"></td>
+              <td class="text-center"><span class="badge" style="background: rgba(124, 58, 237, 0.2); color: #c4b5fd;" th:text="${u.totalPagos}">0</span></td>
+              <td class="text-end fw-bold text-success">$<span th:text="${#numbers.formatDecimal(u.totalPagado, 1, 2)}">0.00</span></td>
+              <td class="text-secondary" style="font-size: 0.8rem;" th:text="${u.ultimoPago != null ? #temporals.format(u.ultimoPago, 'dd/MM/yyyy') : 'Sin pagos'}"></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(usuariosReporte)}">
+              <td colspan="10" class="text-center text-muted py-4">No se encontraron usuarios.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </th:block>
+
+  <!-- CASO 3: PROYECTOS -->
+  <th:block th:if="${tipoReporte == 'proyectos'}">
+    <div class="projects-box mb-4">
+      <div class="projects-top d-flex justify-content-between align-items-center">
+        <div>
+          <h2 class="mb-1">Reporte de Proyectos y Patrones Procesados</h2>
+          <span style="font-size: 0.85rem; color: #a5b4fc;">Datos obtenidos de la tabla <code>patron</code> con autoría de <code>usuarios</code></span>
+        </div>
+        <span class="badge" style="background: rgba(99, 102, 241, 0.2); color: #a5b4fc; font-size: 0.85rem; padding: 6px 12px;">
+          Total: <span th:text="${#lists.size(proyectosReporte)}">0</span> proyectos
+        </span>
+      </div>
+
+      <div class="table-responsive mt-3">
+        <table class="table table-dark table-hover mb-0 align-middle" style="background: transparent;">
+          <thead>
+            <tr style="color: #94a3b8; font-size: 0.75rem; text-transform: uppercase; border-bottom: 1px solid rgba(255,255,255,0.1);">
+              <th>ID</th>
+              <th>Proyecto</th>
+              <th>Tipo</th>
+              <th>Autor / Cliente</th>
+              <th>Correo</th>
+              <th>Estado</th>
+              <th>Fecha de Creación</th>
+            </tr>
+          </thead>
+          <tbody style="font-size: 0.88rem;">
+            <tr th:each="p : ${proyectosReporte}" style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+              <td class="text-secondary fw-semibold">#<span th:text="${p.idPatron}"></span></td>
+              <td class="fw-semibold text-white"><i class="bi bi-file-earmark-code me-2 text-info"></i><span th:text="${p.nombPatron}"></span></td>
+              <td><span class="badge" style="background: rgba(124, 58, 237, 0.2); color: #c4b5fd;" th:text="${#strings.capitalize(p.tipoPatron)}"></span></td>
+              <td th:text="${p.usuario != null ? p.usuario.nombreCompleto : ''}"></td>
+              <td class="text-secondary" th:text="${p.usuario != null ? p.usuario.email : ''}"></td>
+              <td>
+                <span th:if="${p.estadoPatron == 'activo'}" class="stat-pill stat-pill-green">Activo</span>
+                <span th:if="${p.estadoPatron != 'activo'}" class="stat-pill stat-pill-gray" th:text="${#strings.capitalize(p.estadoPatron)}"></span>
+              </td>
+              <td class="text-secondary" style="font-size: 0.82rem;" th:text="${p.fechaCreacion != null ? #temporals.format(p.fechaCreacion, 'dd/MM/yyyy HH:mm') : ''}"></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(proyectosReporte)}">
+              <td colspan="7" class="text-center text-muted py-4">No se encontraron proyectos en este rango.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </th:block>
+</div>
+</body>
+</html>

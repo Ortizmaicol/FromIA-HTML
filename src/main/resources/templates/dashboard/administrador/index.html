@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<div class="dashboard-wrapper">
+  <aside th:replace="~{fragments/layout :: sidebarAdmin('inicio')}"></aside>
+
+  <!-- Contenido Administrador -->
+  <main class="main-panel">
+    <h1 class="welcome-title">Panel de Control General ⚙️</h1>
+    <p class="welcome-subtitle">Sesión administrativa iniciada por <span th:text="${nombre}">Administrador</span></p>
+
+    <div class="stats-grid">
+      <div class="stat-card-custom">
+        <div class="stat-header">
+          <span class="stat-header-label">USUARIOS REGISTRADOS</span>
+          <i class="bi bi-people stat-header-icon"></i>
+        </div>
+        <div class="stat-number" th:text="${totalUsuarios}">0</div>
+        <span class="stat-pill stat-pill-green">Base de datos</span>
+      </div>
+
+      <div class="stat-card-custom">
+        <div class="stat-header">
+          <span class="stat-header-label">INGRESOS TOTALES</span>
+          <i class="bi bi-cash-stack stat-header-icon"></i>
+        </div>
+        <div class="stat-number">$<span th:text="${#numbers.formatDecimal(totalIngresos, 1, 2)}">0.00</span></div>
+        <span class="stat-pill stat-pill-green">USD</span>
+      </div>
+
+      <div class="stat-card-custom">
+        <div class="stat-header">
+          <span class="stat-header-label">PATRONES PROCESADOS</span>
+          <i class="bi bi-cpu stat-header-icon"></i>
+        </div>
+        <div class="stat-number" th:text="${totalPatrones}">0</div>
+        <span class="stat-pill stat-pill-gray">Total en sistema</span>
+      </div>
+    </div>
+
+    <!-- Usuarios recientes -->
+    <div class="projects-box" style="margin-top: 2rem;">
+      <div class="projects-top d-flex justify-content-between align-items-center">
+        <div>
+          <h2 class="mb-1">Usuarios Recientes</h2>
+          <span style="font-size: 0.85rem; color: #a5b4fc;"><i class="bi bi-clock-history me-1"></i> Sincronizado en tiempo real con MySQL (Spring Data JPA)</span>
+        </div>
+        <a th:href="@{/admin/usuarios}" class="btn btn-sm" style="background: rgba(124, 58, 237, 0.2); color: #c4b5fd; border: 1px solid rgba(124, 58, 237, 0.4); border-radius: 8px;">
+          Ver todos los usuarios <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+      </div>
+
+      <div class="table-responsive mt-3">
+        <table class="table table-dark table-hover mb-0 align-middle" style="background: transparent;">
+          <thead>
+            <tr style="color: #888; font-size: 0.75rem; text-transform: uppercase; border-bottom: 1px solid rgba(255,255,255,0.1);">
+              <th>Usuario</th>
+              <th>Correo</th>
+              <th>Rol</th>
+              <th>Plan Activo</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody style="font-size: 0.88rem;">
+            <tr th:each="u : ${usuariosRecientes}" style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+              <td class="fw-semibold text-white">
+                <i class="bi bi-person-circle me-2 text-info"></i>
+                <span th:text="${u.nombre + ' ' + u.apellido}"></span>
+              </td>
+              <td class="text-secondary" th:text="${u.email}"></td>
+              <td><span class="badge bg-secondary" th:text="${#strings.capitalize(u.nombRol)}"></span></td>
+              <td><span class="badge bg-primary" th:text="${u.nombrePlan != null ? u.nombrePlan : 'Sin Plan'}"></span></td>
+              <td>
+                <span th:if="${u.estadoUsr == 'activo'}" class="stat-pill stat-pill-green">Activo</span>
+                <span th:if="${u.estadoUsr != 'activo'}" class="stat-pill stat-pill-gray" th:text="${#strings.capitalize(u.estadoUsr)}"></span>
+              </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(usuariosRecientes)}">
+              <td colspan="5" class="text-center text-muted py-4">No hay usuarios registrados aún.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

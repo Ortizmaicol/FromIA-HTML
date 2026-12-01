@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<!-- Biblioteca para exportación PDF directa en el cliente -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+<div class="dashboard-wrapper">
+  <aside th:replace="~{fragments/layout :: sidebarAdmin('reportes')}"></aside>
+
+  <!-- Contenido Principal -->
+  <main class="main-panel">
+    <!-- Cabecera y Botones de Acción -->
+    <div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-3">
+      <div>
+        <div class="d-flex align-items-center gap-2">
+          <h1 class="welcome-title mb-1">Centro de Reportes del Sistema 📊</h1>
+          <span id="badge-live-status" class="badge" style="background: rgba(34, 197, 94, 0.15); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.3); font-size: 0.75rem;">
+            <i class="bi bi-broadcast me-1"></i> Tiempo Real Activo
+          </span>
+        </div>
+        <p class="welcome-subtitle mb-0">Selecciona o cambia el rango de fechas para actualizar los datos y gráficos <strong>en tiempo real</strong>.</p>
+      </div>
+
+      <!-- Barra de Exportación Directa -->
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <a id="btn-exportar-excel"
+           th:href="@{/admin/reportes/exportar(tipo_reporte=${tipoReporte}, fecha_inicio=${fechaInicio}, fecha_fin=${fechaFin}, formato='excel')}"
+           class="btn btn-sm d-flex align-items-center gap-2"
+           style="background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); border-radius: 8px; padding: 8px 14px; font-weight: 600;">
+          <i class="bi bi-file-earmark-excel-fill text-success" style="font-size: 1.1rem;"></i>
+          <span>Exportar a Excel (.xls)</span>
+        </a>
+
+        <a id="btn-exportar-csv"
+           th:href="@{/admin/reportes/exportar(tipo_reporte=${tipoReporte}, fecha_inicio=${fechaInicio}, fecha_fin=${fechaFin}, formato='csv')}"
+           class="btn btn-sm d-flex align-items-center gap-2"
+           style="background: rgba(14, 165, 233, 0.15); color: #38bdf8; border: 1px solid rgba(14, 165, 233, 0.4); border-radius: 8px; padding: 8px 14px; font-weight: 600;">
+          <i class="bi bi-filetype-csv text-info" style="font-size: 1.1rem;"></i>
+          <span>Exportar CSV</span>
+        </a>
+
+        <button id="btn-descargar-pdf" onclick="descargarReportePDF()"
+                class="btn btn-sm d-flex align-items-center gap-2"
+                style="background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.4); border-radius: 8px; padding: 8px 14px; font-weight: 600;">
+          <i class="bi bi-file-earmark-pdf-fill text-danger" style="font-size: 1.1rem;"></i>
+          <span>Descargar PDF</span>
+        </button>
+
+        <button onclick="window.print()" class="btn btn-outline-light btn-sm" style="border-color: rgba(255,255,255,0.2); border-radius: 8px; padding: 8px 12px;">
+          <i class="bi bi-printer"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Pestañas de Selección de Reporte -->
+    <div class="mb-4">
+      <ul class="nav nav-pills" style="gap: 8px;">
+        <li class="nav-item">
+          <a class="nav-link" th:classappend="${tipoReporte == 'ingresos'} ? 'active'"
+             th:href="@{/admin/reportes(tipo_reporte='ingresos', fecha_inicio=${fechaInicio}, fecha_fin=${fechaFin})}"
+             th:style="'background:' + (${tipoReporte == 'ingresos'} ? '#7c3aed' : '#191132') + '; color: #fff; border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 10px 18px; font-weight: 500;'">
+            <i class="bi bi-cash-stack me-2"></i> Reporte de Ingresos y Transacciones
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" th:classappend="${tipoReporte == 'usuarios'} ? 'active'"
+             th:href="@{/admin/reportes(tipo_reporte='usuarios', fecha_inicio=${fechaInicio}, fecha_fin=${fechaFin})}"
+             th:style="'background:' + (${tipoReporte == 'usuarios'} ? '#7c3aed' : '#191132') + '; color: #fff; border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 10px 18px; font-weight: 500;'">
+            <i class="bi bi-people-fill me-2"></i> Reporte de Usuarios y Membresías
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" th:classappend="${tipoReporte == 'proyectos'} ? 'active'"
+             th:href="@{/admin/reportes(tipo_reporte='proyectos', fecha_inicio=${fechaInicio}, fecha_fin=${fechaFin})}"
+             th:style="'background:' + (${tipoReporte == 'proyectos'} ? '#7c3aed' : '#191132') + '; color: #fff; border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 10px 18px; font-weight: 500;'">
+            <i class="bi bi-cpu-fill me-2"></i> Reporte de Proyectos y Producción Digital
+          </a>
+        </li>
+      </ul>
+    </div>
+
+    <!-- Filtro de Fechas y Rangos Rápidos -->
+    <div class="projects-box mb-4 p-3" style="background: rgba(25, 17, 50, 0.7); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 14px;">
+      <form id="form-fechas-reporte" method="GET" th:action="@{/admin/reportes}" class="row g-3 align-items-end" onsubmit="return false;">
+        <input type="hidden" id="tipo_reporte" name="tipo_reporte" th:value="${tipoReporte}">
+
+        <div class="col-md-3 col-6">
+          <label class="form-label" style="font-size: 0.8rem; color: #a5b4fc; text-transform: uppercase; font-weight: 600;">
+            <i class="bi bi-calendar-event me-1"></i> Fecha Desde
+          </label>
+          <input type="date" id="fecha_inicio" name="fecha_inicio" class="form-control" th:value="${fechaInicio}"
+                 style="background: #1e153b; border-color: rgba(255,255,255,0.12); color: #fff;">
+        </div>
+
+        <div class="col-md-3 col-6">
+          <label class="form-label" style="font-size: 0.8rem; color: #a5b4fc; text-transform: uppercase; font-weight: 600;">
+            <i class="bi bi-calendar-check me-1"></i> Fecha Hasta
+          </label>
+          <input type="date" id="fecha_fin" name="fecha_fin" class="form-control" th:value="${fechaFin}"
+                 style="background: #1e153b; border-color: rgba(255,255,255,0.12); color: #fff;">
+        </div>
+
+        <div class="col-md-6 col-12">
+          <label class="form-label d-block" style="font-size: 0.8rem; color: #94a3b8; text-transform: uppercase; font-weight: 600;">
+            <i class="bi bi-lightning-charge me-1"></i> Rangos Rápidos
+          </label>
+          <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-sm btn-preset" onclick="aplicarPreset('hoy')" style="background: rgba(255,255,255,0.06); color: #cbd5e1; border: 1px solid rgba(255,255,255,0.1); border-radius: 6px;">Hoy</button>
+            <button type="button" class="btn btn-sm btn-preset" onclick="aplicarPreset('7dias')" style="background: rgba(255,255,255,0.06); color: #cbd5e1; border: 1px solid rgba(255,255,255,0.1); border-radius: 6px;">Últimos 7 días</button>
+            <button type="button" class="btn btn-sm btn-preset" onclick="aplicarPreset('30dias')" style="background: rgba(255,255,255,0.06); color: #cbd5e1; border: 1px solid rgba(255,255,255,0.1); border-radius: 6px;">Últimos 30 días</button>
+            <button type="button" class="btn btn-sm btn-preset" onclick="aplicarPreset('mes')" style="background: rgba(255,255,255,0.06); color: #cbd5e1; border: 1px solid rgba(255,255,255,0.1); border-radius: 6px;">Este Mes</button>
+            <button type="button" class="btn btn-sm btn-preset" onclick="aplicarPreset('2026')" style="background: rgba(124, 58, 237, 0.2); color: #c4b5fd; border: 1px solid rgba(124, 58, 237, 0.4); border-radius: 6px;">Año 2026</button>
+            <button type="button" class="btn btn-sm btn-preset" onclick="aplicarPreset('todo')" style="background: rgba(255,255,255,0.06); color: #cbd5e1; border: 1px solid rgba(255,255,255,0.1); border-radius: 6px;">Histórico</button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <!-- CONTENEDOR EXPORTABLE -->
+    <div class="position-relative">
+      <div id="loading-overlay" class="d-none position-absolute top-50 start-50 translate-middle" style="z-index: 10;">
+        <div class="d-flex align-items-center gap-2 px-3 py-2 rounded-pill shadow-lg"
+             style="background: rgba(15, 10, 33, 0.95); border: 1px solid rgba(124, 58, 237, 0.5); color: #c4b5fd; font-weight: 600;">
+          <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+          <span>Sincronizando datos en tiempo real...</span>
+        </div>
+      </div>
+
+      <div id="reporte-export-container" style="transition: opacity 0.2s ease;">
+        <div th:replace="~{dashboard/administrador/reportes_contenido :: contenido}"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const inputInicio = document.getElementById('fecha_inicio');
+  const inputFin    = document.getElementById('fecha_fin');
+  if (inputInicio) inputInicio.addEventListener('change', dispararActualizacionEnTiempoReal);
+  if (inputFin)    inputFin.addEventListener('change', dispararActualizacionEnTiempoReal);
+});
+
+let debounceTimer = null;
+function dispararActualizacionEnTiempoReal() {
+  clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(ejecutarActualizacionAJAX, 250);
+}
+
+function ejecutarActualizacionAJAX() {
+  const inputInicio = document.getElementById('fecha_inicio');
+  const inputFin    = document.getElementById('fecha_fin');
+  const tipoReporte = document.getElementById('tipo_reporte') ? document.getElementById('tipo_reporte').value : 'ingresos';
+  const fechaInicio = inputInicio ? inputInicio.value : '';
+  const fechaFin    = inputFin ? inputFin.value : '';
+  if (!fechaInicio || !fechaFin) return;
+
+  actualizarEnlacesExportacion(tipoReporte, fechaInicio, fechaFin);
+
+  const container = document.getElementById('reporte-export-container');
+  const overlay   = document.getElementById('loading-overlay');
+  const badgeLive = document.getElementById('badge-live-status');
+
+  if (container) container.style.opacity = '0.35';
+  if (overlay) overlay.classList.remove('d-none');
+  if (badgeLive) badgeLive.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Actualizando...';
+
+  const params = `tipo_reporte=${encodeURIComponent(tipoReporte)}&fecha_inicio=${encodeURIComponent(fechaInicio)}&fecha_fin=${encodeURIComponent(fechaFin)}`;
+  window.history.replaceState({}, '', `/admin/reportes?${params}`);
+
+  fetch(`/admin/reportes/fragmento?${params}`)
+    .then(response => {
+      if (!response.ok) throw new Error('Error en la respuesta del servidor');
+      return response.text();
+    })
+    .then(html => {
+      if (container) container.innerHTML = html;
+    })
+    .catch(err => console.error('Error al actualizar en tiempo real:', err))
+    .finally(() => {
+      if (container) container.style.opacity = '1';
+      if (overlay) overlay.classList.add('d-none');
+      if (badgeLive) badgeLive.innerHTML = '<i class="bi bi-broadcast me-1"></i> Tiempo Real Activo';
+    });
+}
+
+function actualizarEnlacesExportacion(tipo, inicio, fin) {
+  const btnExcel = document.getElementById('btn-exportar-excel');
+  const btnCsv   = document.getElementById('btn-exportar-csv');
+  const params   = `tipo_reporte=${encodeURIComponent(tipo)}&fecha_inicio=${encodeURIComponent(inicio)}&fecha_fin=${encodeURIComponent(fin)}`;
+  if (btnExcel) btnExcel.href = `/admin/reportes/exportar?${params}&formato=excel`;
+  if (btnCsv)   btnCsv.href   = `/admin/reportes/exportar?${params}&formato=csv`;
+}
+
+function aplicarPreset(preset) {
+  const hoy = new Date();
+  const formatoFecha = d => d.toISOString().split('T')[0];
+  let fechaInicio = '';
+  let fechaFin = formatoFecha(hoy);
+
+  if (preset === 'hoy') {
+    fechaInicio = fechaFin;
+  } else if (preset === '7dias') {
+    const d = new Date(); d.setDate(d.getDate() - 7); fechaInicio = formatoFecha(d);
+  } else if (preset === '30dias') {
+    const d = new Date(); d.setDate(d.getDate() - 30); fechaInicio = formatoFecha(d);
+  } else if (preset === 'mes') {
+    const d = new Date(hoy.getFullYear(), hoy.getMonth(), 1); fechaInicio = formatoFecha(d);
+  } else if (preset === '2026') {
+    fechaInicio = '2026-01-01'; fechaFin = '2026-12-31';
+  } else if (preset === 'todo') {
+    fechaInicio = '2024-01-01';
+  }
+
+  document.getElementById('fecha_inicio').value = fechaInicio;
+  document.getElementById('fecha_fin').value = fechaFin;
+  ejecutarActualizacionAJAX();
+}
+
+function descargarReportePDF() {
+  const container = document.getElementById('reporte-export-container');
+  if (!container) return;
+  const btn = document.getElementById('btn-descargar-pdf');
+  const originalHtml = btn ? btn.innerHTML : '';
+  if (btn) {
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Generando PDF...';
+    btn.disabled = true;
+  }
+  const tipoReporte = document.getElementById('tipo_reporte') ? document.getElementById('tipo_reporte').value : 'ingresos';
+  const opt = {
+    margin: [8, 8, 8, 8],
+    filename: `Reporte_FormAI_${tipoReporte}_${new Date().toISOString().slice(0,10)}.pdf`,
+    image: { type: 'jpeg', quality: 0.98 },
+    html2canvas: { scale: 2, useCORS: true, logging: false },
+    jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
+  };
+  html2pdf().set(opt).from(container).save().then(() => {
+    if (btn) { btn.innerHTML = originalHtml; btn.disabled = false; }
+  }).catch(() => {
+    if (btn) { btn.innerHTML = originalHtml; btn.disabled = false; }
+    window.print();
+  });
+}
+</script>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>
