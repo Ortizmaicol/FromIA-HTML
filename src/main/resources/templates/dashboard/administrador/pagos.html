@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<div class="dashboard-wrapper">
+  <aside th:replace="~{fragments/layout :: sidebarAdmin('pagos')}"></aside>
+
+  <!-- Contenido Principal -->
+  <main class="main-panel">
+    <div class="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-2">
+      <div>
+        <h1 class="welcome-title mb-1">Historial de Pagos 💳</h1>
+        <p class="welcome-subtitle">Registro de transacciones reales y agregación financiera por cliente</p>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <a th:href="@{/admin/reportes}" class="btn btn-sm" style="background: rgba(124, 58, 237, 0.25); color: #c4b5fd; border: 1px solid rgba(124, 58, 237, 0.4); border-radius: 8px;">
+          <i class="bi bi-graph-up me-1"></i> Ver Reporte Financiero
+        </a>
+      </div>
+    </div>
+
+    <!-- Métricas Financieras -->
+    <div class="stats-grid mb-4">
+      <div class="stat-card-custom">
+        <div class="stat-header">
+          <span class="stat-header-label">TOTAL RECAUDADO</span>
+          <i class="bi bi-cash-stack stat-header-icon text-success"></i>
+        </div>
+        <div class="stat-number text-success">$<span th:text="${#numbers.formatDecimal(totalIngresos, 1, 2)}">0.00</span></div>
+        <span class="stat-pill stat-pill-green">Ingresos USD</span>
+      </div>
+
+      <div class="stat-card-custom">
+        <div class="stat-header">
+          <span class="stat-header-label">TOTAL TRANSACCIONES</span>
+          <i class="bi bi-receipt-cutoff stat-header-icon"></i>
+        </div>
+        <div class="stat-number" th:text="${totalPagos}">0</div>
+        <span class="stat-pill stat-pill-gray">Registros en tabla</span>
+      </div>
+
+      <div class="stat-card-custom">
+        <div class="stat-header">
+          <span class="stat-header-label">TICKET PROMEDIO</span>
+          <i class="bi bi-calculator stat-header-icon text-info"></i>
+        </div>
+        <div class="stat-number text-info">$<span th:text="${#numbers.formatDecimal(montoPromedio, 1, 2)}">0.00</span></div>
+        <span class="stat-pill" style="background: rgba(14, 165, 233, 0.15); color: #7dd3fc; border: 1px solid rgba(14, 165, 233, 0.3);">Por transacción</span>
+      </div>
+
+      <div class="stat-card-custom">
+        <div class="stat-header">
+          <span class="stat-header-label">CLIENTES COMPRADORES</span>
+          <i class="bi bi-people stat-header-icon text-warning"></i>
+        </div>
+        <div class="stat-number text-warning" th:text="${#lists.size(resumenClientes)}">0</div>
+        <span class="stat-pill" style="background: rgba(234, 179, 8, 0.15); color: #facc15; border: 1px solid rgba(234, 179, 8, 0.3);">Resumen financiero</span>
+      </div>
+    </div>
+
+    <!-- Pestañas de navegación -->
+    <ul class="nav nav-pills mb-3" id="pagosTabs" role="tablist" style="gap: 8px;">
+      <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="todas-tab" data-bs-toggle="pill" data-bs-target="#todas-transacciones" type="button" role="tab"
+                style="background: #191132; color: #fff; border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 8px 18px;">
+          <i class="bi bi-list-ul me-1"></i> Todas las Transacciones (<span th:text="${#lists.size(historialPagos)}">0</span>)
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="resumen-tab" data-bs-toggle="pill" data-bs-target="#resumen-clientes" type="button" role="tab"
+                style="background: #191132; color: #cbd5e1; border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 8px 18px;">
+          <i class="bi bi-person-lines-fill me-1"></i> Resumen por Cliente
+        </button>
+      </li>
+    </ul>
+
+    <div class="tab-content" id="pagosTabsContent">
+      <!-- Pestaña 1 -->
+      <div class="tab-pane fade show active" id="todas-transacciones" role="tabpanel">
+        <div class="projects-box">
+          <div class="projects-top d-flex justify-content-between align-items-center">
+            <div>
+              <h2 class="mb-1">Transacciones Registradas</h2>
+              <span style="font-size: 0.85rem; color: #a5b4fc;">Histórico detallado con método de pago y referencia</span>
+            </div>
+          </div>
+
+          <div class="table-responsive mt-3">
+            <table class="table table-dark table-hover mb-0 align-middle" style="background: transparent;">
+              <thead>
+                <tr style="color: #94a3b8; font-size: 0.75rem; text-transform: uppercase; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                  <th>#ID</th>
+                  <th>Cliente</th>
+                  <th>Plan Suscrito</th>
+                  <th>Monto</th>
+                  <th>Método</th>
+                  <th>Nro. Transacción</th>
+                  <th>Fecha y Hora</th>
+                  <th>Estado</th>
+                </tr>
+              </thead>
+              <tbody style="font-size: 0.88rem;">
+                <tr th:each="p : ${historialPagos}" style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                  <td class="text-secondary fw-bold">#<span th:text="${p.idPago}"></span></td>
+                  <td>
+                    <div class="fw-semibold text-white" th:text="${p.usuario != null ? p.usuario.nombreCompleto : ''}"></div>
+                    <div class="text-secondary" style="font-size: 0.78rem;" th:text="${p.usuario != null ? p.usuario.email : ''}"></div>
+                  </td>
+                  <td>
+                    <span class="badge" style="background: rgba(124, 58, 237, 0.2); color: #c4b5fd; border: 1px solid rgba(124, 58, 237, 0.4);"
+                          th:text="${p.suscripcion != null and p.suscripcion.plan != null ? p.suscripcion.plan.nombrePlan : 'Plan FormAI'}"></span>
+                  </td>
+                  <td class="fw-bold text-success" style="font-size: 0.95rem;">
+                    $<span th:text="${#numbers.formatDecimal(p.monto, 1, 2)}">0.00</span>
+                    <span style="font-size: 0.75rem; color: #94a3b8; font-weight: normal;" th:text="${p.moneda}">USD</span>
+                  </td>
+                  <td>
+                    <span th:if="${p.metodo == 'tarjeta'}" class="badge" style="background: rgba(59, 130, 246, 0.2); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.3);">
+                      <i class="bi bi-credit-card-2-front me-1"></i> Tarjeta
+                    </span>
+                    <span th:if="${p.metodo == 'paypal'}" class="badge" style="background: rgba(14, 165, 233, 0.2); color: #38bdf8; border: 1px solid rgba(14, 165, 233, 0.3);">
+                      <i class="bi bi-paypal me-1"></i> PayPal
+                    </span>
+                    <span th:if="${p.metodo != 'tarjeta' and p.metodo != 'paypal'}" class="badge bg-secondary">
+                      <i class="bi bi-cash me-1"></i> <span th:text="${#strings.capitalize(p.metodo)}"></span>
+                    </span>
+                  </td>
+                  <td class="text-secondary" style="font-family: monospace; font-size: 0.8rem;"
+                      th:text="${p.nroTransaccion != null and !p.nroTransaccion.isEmpty() ? p.nroTransaccion : 'N/D'}"></td>
+                  <td class="text-secondary" style="font-size: 0.82rem;"
+                      th:text="${p.creadoEn != null ? #temporals.format(p.creadoEn, 'dd/MM/yyyy HH:mm') : ''}"></td>
+                  <td>
+                    <span th:if="${p.estado == 'completado'}" class="stat-pill stat-pill-green">Completado</span>
+                    <span th:if="${p.estado == 'pendiente'}" class="stat-pill" style="background: rgba(234, 179, 8, 0.15); color: #facc15; border: 1px solid rgba(234, 179, 8, 0.3);">Pendiente</span>
+                    <span th:if="${p.estado == 'reembolsado'}" class="stat-pill" style="background: rgba(148, 163, 184, 0.15); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.3);">Reembolsado</span>
+                    <span th:if="${p.estado != 'completado' and p.estado != 'pendiente' and p.estado != 'reembolsado'}"
+                          class="stat-pill" style="background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3);"
+                          th:text="${#strings.capitalize(p.estado)}"></span>
+                  </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(historialPagos)}">
+                  <td colspan="8" class="text-center text-muted py-5">No hay transacciones de pago registradas en la base de datos.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pestaña 2 -->
+      <div class="tab-pane fade" id="resumen-clientes" role="tabpanel">
+        <div class="projects-box">
+          <div class="projects-top d-flex justify-content-between align-items-center">
+            <div>
+              <h2 class="mb-1">Resumen Agregado por Cliente</h2>
+              <span style="font-size: 0.85rem; color: #a5b4fc;">Agregación financiera generada desde el servicio de pagos</span>
+            </div>
+          </div>
+
+          <div class="table-responsive mt-3">
+            <table class="table table-dark table-hover mb-0 align-middle" style="background: transparent;">
+              <thead>
+                <tr style="color: #94a3b8; font-size: 0.75rem; text-transform: uppercase; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                  <th>ID Cliente</th>
+                  <th>Cliente</th>
+                  <th>Total de Pagos</th>
+                  <th>Total Acumulado Pagado</th>
+                  <th>Último Pago Realizado</th>
+                </tr>
+              </thead>
+              <tbody style="font-size: 0.88rem;">
+                <tr th:each="rc : ${resumenClientes}" style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                  <td class="text-secondary fw-semibold">#<span th:text="${rc.idUsuario}"></span></td>
+                  <td class="fw-semibold text-white">
+                    <div class="d-flex align-items-center">
+                      <i class="bi bi-person-circle me-2 text-info" style="font-size: 1.2rem;"></i>
+                      <span th:text="${rc.nombre + ' ' + rc.apellido}"></span>
+                    </div>
+                  </td>
+                  <td>
+                    <span class="badge" style="background: rgba(99, 102, 241, 0.2); color: #a5b4fc; border: 1px solid rgba(99, 102, 241, 0.3); font-size: 0.82rem;">
+                      <span th:text="${rc.totalPagos}">0</span> pago(s)
+                    </span>
+                  </td>
+                  <td class="fw-bold text-success" style="font-size: 0.95rem;">
+                    $<span th:text="${#numbers.formatDecimal(rc.totalPagado, 1, 2)}">0.00</span> USD
+                  </td>
+                  <td class="text-secondary" style="font-size: 0.82rem;"
+                      th:text="${rc.ultimoPago != null ? #temporals.format(rc.ultimoPago, 'dd/MM/yyyy HH:mm') : 'Sin pagos'}"></td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(resumenClientes)}">
+                  <td colspan="5" class="text-center text-muted py-5">No se encontraron registros de clientes con pagos.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

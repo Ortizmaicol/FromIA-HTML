@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="error-wrapper">
+  <div class="error-num">404</div>
+  <h2 class="error-heading">Página no encontrada</h2>
+  <p class="error-paragraph">
+    Lo sentimos, la sección solicitada no está disponible en este momento o fue reubicada.
+  </p>
+  <a th:href="@{/}" class="btn-volver-inicio">
+    &larr; Volver al Inicio
+  </a>
+</main>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<div class="dashboard-wrapper">
+  <aside th:replace="~{fragments/layout :: sidebarCliente('proyectos')}"></aside>
+
+  <!-- Contenido Principal: Mis Proyectos -->
+  <main class="main-panel">
+
+    <!-- Encabezado con Botones de Acción -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+      <div>
+        <h1 class="welcome-title mb-1">Mis Proyectos 📁</h1>
+        <p class="welcome-subtitle mb-0">Gestiona, edita y organiza tus patrones, diseños 3D y trazados textiles.</p>
+      </div>
+      <div class="d-flex gap-2 flex-wrap">
+        <button type="button" class="btn btn-outline-info" data-bs-toggle="modal" data-bs-target="#modalCargaCsv"
+                style="border-radius: 20px; font-weight: 600;">
+          <i class="bi bi-filetype-csv me-1"></i> Carga Masiva CSV
+        </button>
+        <button type="button" class="btn-formai-primary" data-bs-toggle="modal" data-bs-target="#modalNuevoProyecto">
+          <i class="bi bi-plus-lg fs-5"></i>
+          <span>Nuevo Proyecto</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Alertas de Feedback -->
+    <div th:if="${mensajeExito}" class="alert alert-success d-flex align-items-center mb-4"
+         style="background: rgba(46, 204, 113, 0.15); border: 1px solid #2ecc71; color: #7bed9f; border-radius: 12px; padding: 14px 20px;" role="alert">
+      <i class="bi bi-check-circle-fill me-2 fs-5"></i>
+      <div th:text="${mensajeExito}"></div>
+    </div>
+
+    <div th:if="${mensajeError}" class="alert alert-danger d-flex align-items-center mb-4"
+         style="background: rgba(231, 76, 60, 0.15); border: 1px solid #e74c3c; color: #ff8080; border-radius: 12px; padding: 14px 20px;" role="alert">
+      <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i>
+      <div th:text="${mensajeError}"></div>
+    </div>
+
+    <!-- Reporte detallado de errores de carga masiva CSV (Sesión 8) -->
+    <div th:if="${reporteCarga != null and !#lists.isEmpty(reporteCarga.errores)}"
+         class="alert alert-warning mb-4"
+         style="background: rgba(234, 179, 8, 0.12); border: 1px solid rgba(234, 179, 8, 0.4); color: #fde68a; border-radius: 12px;">
+      <strong><i class="bi bi-exclamation-circle me-1"></i> Filas con error en el archivo CSV:</strong>
+      <ul class="mb-0 mt-2">
+        <li th:each="err : ${reporteCarga.errores}" th:text="${err}"></li>
+      </ul>
+    </div>
+
+    <!-- Barra de Búsqueda y Pestañas de Filtro -->
+    <div class="mb-4">
+      <div class="row g-3 align-items-center mb-3">
+        <div class="col-12 col-md-6">
+          <div class="input-group">
+            <span class="input-group-text formai-input-dark" style="border-right: none; color: #8a87a2;">
+              <i class="bi bi-search"></i>
+            </span>
+            <input type="text" id="buscadorProyectos" class="form-control formai-input-dark" placeholder="Buscar por nombre o descripción..." style="border-left: none;" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Filtros por tipo y estado -->
+      <div class="filter-tabs">
+        <button type="button" class="filter-pill active" data-filter="todos">
+          Todos <span class="badge rounded-pill bg-dark ms-1" th:text="${conteoTipos['todos']}">0</span>
+        </button>
+        <button type="button" class="filter-pill" data-filter="patronaje">
+          <i class="bi bi-scissors me-1"></i> Patronaje <span class="badge rounded-pill bg-dark ms-1" th:text="${conteoTipos['patronaje']}">0</span>
+        </button>
+        <button type="button" class="filter-pill" data-filter="diseño">
+          <i class="bi bi-palette-fill me-1"></i> Diseño <span class="badge rounded-pill bg-dark ms-1" th:text="${conteoTipos['diseño']}">0</span>
+        </button>
+        <button type="button" class="filter-pill" data-filter="3d">
+          <i class="bi bi-box-seam-fill me-1"></i> 3D <span class="badge rounded-pill bg-dark ms-1" th:text="${conteoTipos['3d']}">0</span>
+        </button>
+        <button type="button" class="filter-pill" data-filter="mixto">
+          <i class="bi bi-layers-fill me-1"></i> Mixto <span class="badge rounded-pill bg-dark ms-1" th:text="${conteoTipos['mixto']}">0</span>
+        </button>
+        <button type="button" class="filter-pill" data-filter="archivado">
+          <i class="bi bi-archive-fill me-1"></i> Archivados <span class="badge rounded-pill bg-dark ms-1" th:text="${conteoTipos['archivado']}">0</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Lista / Cuadrícula de Proyectos -->
+    <div id="contenedorProyectos" class="projects-grid-cards">
+      <th:block th:if="${!#lists.isEmpty(proyectos)}">
+        <div class="project-card tarjeta-proyecto" th:each="p : ${proyectos}"
+             th:with="tipoLower=${#strings.toLowerCase(p.tipoPatron)}, tieneArchivo=${(p.ubicacion != null and !p.ubicacion.isEmpty()) or (p.archivoJson != null and !p.archivoJson.isEmpty() and p.archivoJson != '{}')}"
+             th:attr="data-id=${p.idPatron}, data-nombre=${#strings.toLowerCase(p.nombPatron)}, data-desc=${p.descPatron != null ? #strings.toLowerCase(p.descPatron) : ''}, data-tipo=${tipoLower}, data-estado=${#strings.toLowerCase(p.estadoPatron)}">
+
+          <div>
+            <div class="project-card-header">
+              <div class="project-type-icon" th:classappend="${tipoLower == '3d'} ? 't3d' : ${tipoLower}">
+                <i class="bi bi-palette-fill" th:if="${tipoLower == 'diseño'}"></i>
+                <i class="bi bi-box-seam-fill" th:if="${tipoLower == '3d'}"></i>
+                <i class="bi bi-layers-fill" th:if="${tipoLower == 'mixto'}"></i>
+                <i class="bi bi-scissors" th:if="${tipoLower != 'diseño' and tipoLower != '3d' and tipoLower != 'mixto'}"></i>
+              </div>
+              <div>
+                <span th:if="${p.estadoPatron == 'activo'}" class="stat-pill stat-pill-green">
+                  <i class="bi bi-check-circle-fill me-1"></i> Activo
+                </span>
+                <span th:if="${p.estadoPatron != 'activo'}" class="stat-pill"
+                      style="background: rgba(243, 156, 18, 0.15); color: #f39c12; border: 1px solid rgba(243, 156, 18, 0.3);">
+                  <i class="bi bi-archive me-1"></i> Archivado
+                </span>
+              </div>
+            </div>
+
+            <h3 class="project-card-title" th:text="${p.nombPatron}">Proyecto</h3>
+
+            <p class="project-card-desc">
+              <span th:if="${p.descPatron != null and !p.descPatron.isEmpty()}" th:text="${p.descPatron}"></span>
+              <span th:if="${p.descPatron == null or p.descPatron.isEmpty()}" style="color: #615e78; font-style: italic;">Sin descripción detallada.</span>
+            </p>
+          </div>
+
+          <div>
+            <div class="d-flex align-items-center justify-content-between mb-3 text-muted" style="font-size: 0.78rem;">
+              <span>
+                <i class="bi bi-calendar3 me-1"></i>
+                <span th:text="${p.fechaCreacion != null ? #temporals.format(p.fechaCreacion, 'dd/MM/yyyy') : ''}"></span>
+              </span>
+              <span class="badge bg-dark text-info text-capitalize" style="border: 1px solid rgba(255,255,255,0.08);"
+                    th:text="${p.tipoPatron}"></span>
+            </div>
+
+            <div class="project-card-footer">
+              <div class="d-flex align-items-center gap-1">
+                <a th:href="@{/cliente/workspace(id_patron=${p.idPatron})}"
+                   class="btn btn-sm btn-outline-primary" title="Abrir y diseñar en la Aplicación">
+                  <i class="bi bi-vector-pen"></i>
+                </a>
+
+                <button type="button" class="btn btn-sm btn-outline-light btn-editar-proyecto"
+                        data-bs-toggle="modal" data-bs-target="#modalEditarProyecto"
+                        th:attr="data-id=${p.idPatron}, data-nombre=${p.nombPatron}, data-desc=${p.descPatron != null ? p.descPatron : ''}, data-tipo=${p.tipoPatron}, data-estado=${p.estadoPatron}"
+                        title="Editar información">
+                  <i class="bi bi-pencil-fill"></i>
+                </button>
+
+                <form method="POST" th:action="@{/cliente/proyectos/estado}" class="d-inline">
+                  <input type="hidden" name="id_patron" th:value="${p.idPatron}">
+                  <input type="hidden" name="nuevo_estado" th:value="${p.estadoPatron == 'activo' ? 'archivado' : 'activo'}">
+                  <button type="submit" class="btn btn-sm btn-outline-secondary"
+                          th:title="${p.estadoPatron == 'activo' ? 'Archivar proyecto' : 'Reactivar proyecto'}">
+                    <i class="bi" th:classappend="${p.estadoPatron == 'activo' ? 'bi-archive-fill' : 'bi-arrow-counterclockwise'}"></i>
+                  </button>
+                </form>
+
+                <a th:if="${tieneArchivo}" th:href="@{/cliente/proyectos/{id}/descargar(id=${p.idPatron})}"
+                   class="btn btn-sm btn-outline-info" title="Descargar archivo / especificación FormAI" download>
+                  <i class="bi bi-download"></i>
+                </a>
+                <button th:if="${!tieneArchivo}" type="button" class="btn btn-sm btn-outline-secondary" disabled
+                        title="Sin archivo adjunto" style="opacity: 0.35; cursor: not-allowed;">
+                  <i class="bi bi-download"></i>
+                </button>
+              </div>
+
+              <button type="button" class="btn btn-sm btn-outline-danger btn-eliminar-proyecto"
+                      th:attr="data-id=${p.idPatron}, data-nombre=${p.nombPatron}" title="Eliminar proyecto">
+                <i class="bi bi-trash3-fill"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </th:block>
+
+      <div th:if="${#lists.isEmpty(proyectos)}" class="col-12 empty-projects-state py-5" style="grid-column: 1 / -1;">
+        <div style="font-size: 3.5rem; color: #433d60;" class="mb-3"><i class="bi bi-folder-plus"></i></div>
+        <h3 class="text-white fw-bold mb-2">Aún no tienes proyectos registrados</h3>
+        <p class="text-muted mb-4">Crea tu primer patrón textil, diseño o modelo 3D para comenzar.</p>
+        <button type="button" class="btn-formai-primary" data-bs-toggle="modal" data-bs-target="#modalNuevoProyecto">
+          <i class="bi bi-plus-lg me-1"></i> Crear Proyecto
+        </button>
+      </div>
+    </div>
+
+    <div id="sinResultados" class="text-center py-5 d-none" style="grid-column: 1 / -1;">
+      <i class="bi bi-search fs-1 text-muted d-block mb-3"></i>
+      <h4 class="text-white">No se encontraron proyectos con ese criterio</h4>
+      <p class="text-muted">Prueba buscando con otro término o limpiando los filtros.</p>
+    </div>
+  </main>
+</div>
+
+<!-- MODAL 1: CREAR NUEVO PROYECTO -->
+<div class="modal fade" id="modalNuevoProyecto" tabindex="-1" aria-labelledby="modalNuevoProyectoLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content modal-content-dark">
+      <form method="POST" th:action="@{/cliente/proyectos/crear}" enctype="multipart/form-data">
+        <div class="modal-header">
+          <h5 class="modal-title text-white fw-bold" id="modalNuevoProyectoLabel">
+            <i class="bi bi-plus-circle-fill text-primary me-2"></i> Crear Nuevo Proyecto
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="mb-3">
+            <label for="crearNombre" class="form-label text-light fw-semibold" style="font-size: 0.85rem;">Nombre del Proyecto *</label>
+            <input type="text" id="crearNombre" name="nomb_patron" class="form-control formai-input-dark" placeholder="Ej. Chaqueta Aviador 2026" required maxlength="120">
+          </div>
+          <div class="mb-3">
+            <label for="crearTipo" class="form-label text-light fw-semibold" style="font-size: 0.85rem;">Tipo de Proyecto *</label>
+            <select id="crearTipo" name="tipo_patron" class="form-select formai-input-dark" required>
+              <option value="patronaje" selected>Patronaje (Molde / Trazo)</option>
+              <option value="diseño">Diseño Textil</option>
+              <option value="3d">Simulación 3D</option>
+              <option value="mixto">Mixto</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label for="crearDesc" class="form-label text-light fw-semibold" style="font-size: 0.85rem;">Descripción o Notas</label>
+            <textarea id="crearDesc" name="desc_patron" class="form-control formai-input-dark" rows="3" placeholder="Tallas, especificaciones de tela, holguras o detalles..."></textarea>
+          </div>
+          <div class="mb-2">
+            <label for="crearArchivo" class="form-label text-light fw-semibold" style="font-size: 0.85rem;">Archivo adjunto (Opcional: DXF, JSON, PDF o Imagen)</label>
+            <input type="file" id="crearArchivo" name="archivo_patron" class="form-control formai-input-dark" accept=".dxf,.json,.pdf,.png,.jpg,.jpeg,.svg">
+            <div class="form-text" style="color: #8c89a4; font-size: 0.75rem;">Formatos aceptados: DXF, JSON, PDF, SVG, PNG, JPG (máx. 15MB).</div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" style="border-radius: 20px; font-weight: 500;">Cancelar</button>
+          <button type="submit" class="btn-formai-primary" style="padding: 8px 22px;">
+            <i class="bi bi-check-lg me-1"></i> Guardar Proyecto
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL 2: EDITAR PROYECTO -->
+<div class="modal fade" id="modalEditarProyecto" tabindex="-1" aria-labelledby="modalEditarProyectoLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content modal-content-dark">
+      <form method="POST" th:action="@{/cliente/proyectos/editar}">
+        <input type="hidden" id="editarId" name="id_patron" value="">
+        <div class="modal-header">
+          <h5 class="modal-title text-white fw-bold" id="modalEditarProyectoLabel">
+            <i class="bi bi-pencil-square text-info me-2"></i> Editar Proyecto
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="mb-3">
+            <label for="editarNombre" class="form-label text-light fw-semibold" style="font-size: 0.85rem;">Nombre del Proyecto *</label>
+            <input type="text" id="editarNombre" name="nomb_patron" class="form-control formai-input-dark" required maxlength="120">
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-6">
+              <label for="editarTipo" class="form-label text-light fw-semibold" style="font-size: 0.85rem;">Tipo de Proyecto *</label>
+              <select id="editarTipo" name="tipo_patron" class="form-select formai-input-dark" required>
+                <option value="patronaje">Patronaje</option>
+                <option value="diseño">Diseño</option>
+                <option value="3d">3D</option>
+                <option value="mixto">Mixto</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label for="editarEstado" class="form-label text-light fw-semibold" style="font-size: 0.85rem;">Estado *</label>
+              <select id="editarEstado" name="estado_patron" class="form-select formai-input-dark" required>
+                <option value="activo">Activo</option>
+                <option value="archivado">Archivado</option>
+              </select>
+            </div>
+          </div>
+          <div class="mb-2">
+            <label for="editarDesc" class="form-label text-light fw-semibold" style="font-size: 0.85rem;">Descripción</label>
+            <textarea id="editarDesc" name="desc_patron" class="form-control formai-input-dark" rows="3"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" style="border-radius: 20px; font-weight: 500;">Cancelar</button>
+          <button type="submit" class="btn-formai-primary" style="padding: 8px 22px;">
+            <i class="bi bi-check2 me-1"></i> Actualizar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL 3: CARGA MASIVA CSV (Sesión 8) -->
+<div class="modal fade" id="modalCargaCsv" tabindex="-1" aria-labelledby="modalCargaCsvLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content modal-content-dark">
+      <form method="POST" th:action="@{/cliente/proyectos/carga-csv}" enctype="multipart/form-data">
+        <div class="modal-header">
+          <h5 class="modal-title text-white fw-bold" id="modalCargaCsvLabel">
+            <i class="bi bi-filetype-csv text-info me-2"></i> Carga Masiva de Proyectos (CSV)
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body p-4">
+          <p class="text-secondary" style="font-size: 0.85rem;">
+            Sube un archivo <code>.csv</code> en UTF-8 con las columnas:<br>
+            <code>nombre,descripcion,tipo,estado</code><br>
+            <small>Tipos permitidos: <code>patronaje</code>, <code>diseño</code>, <code>3d</code>, <code>mixto</code>.</small>
+          </p>
+          <div class="mb-2">
+            <label for="archivoCsvPatrones" class="form-label text-light fw-semibold" style="font-size: 0.85rem;">Archivo CSV *</label>
+            <input type="file" id="archivoCsvPatrones" name="archivo" class="form-control formai-input-dark" accept=".csv" required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" style="border-radius: 20px;">Cancelar</button>
+          <button type="submit" class="btn btn-info text-dark fw-bold" style="border-radius: 20px; padding: 8px 22px;">
+            <i class="bi bi-cloud-upload me-1"></i> Procesar CSV
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- FORM OCULTO PARA ELIMINACIÓN (Con CSRF automático via th:action) -->
+<form id="formEliminarProyecto" method="POST" th:action="@{/cliente/proyectos/eliminar}" style="display: none;">
+  <input type="hidden" id="eliminarId" name="id_patron" value="">
+</form>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const buscador = document.getElementById('buscadorProyectos');
+  const pillsFiltro = document.querySelectorAll('.filter-pill');
+  const tarjetas = document.querySelectorAll('.tarjeta-proyecto');
+  const sinResultados = document.getElementById('sinResultados');
+
+  let filtroActual = 'todos';
+
+  function filtrarTarjetas() {
+    const texto = buscador ? buscador.value.toLowerCase().trim() : '';
+    let visibles = 0;
+
+    tarjetas.forEach(card => {
+      const nombre = card.getAttribute('data-nombre') || '';
+      const desc = card.getAttribute('data-desc') || '';
+      const tipo = card.getAttribute('data-tipo') || '';
+      const estado = card.getAttribute('data-estado') || '';
+
+      const coincideTexto = !texto || nombre.includes(texto) || desc.includes(texto);
+      let coincideFiltro = false;
+
+      if (filtroActual === 'todos') {
+        coincideFiltro = (estado !== 'archivado');
+      } else if (filtroActual === 'archivado') {
+        coincideFiltro = (estado === 'archivado');
+      } else {
+        coincideFiltro = (tipo === filtroActual && estado !== 'archivado');
+      }
+
+      if (coincideTexto && coincideFiltro) {
+        card.style.display = 'flex';
+        visibles++;
+      } else {
+        card.style.display = 'none';
+      }
+    });
+
+    if (sinResultados) {
+      if (visibles === 0 && tarjetas.length > 0) {
+        sinResultados.classList.remove('d-none');
+      } else {
+        sinResultados.classList.add('d-none');
+      }
+    }
+  }
+
+  if (buscador) buscador.addEventListener('input', filtrarTarjetas);
+
+  pillsFiltro.forEach(pill => {
+    pill.addEventListener('click', function() {
+      pillsFiltro.forEach(p => p.classList.remove('active'));
+      this.classList.add('active');
+      filtroActual = this.getAttribute('data-filter') || 'todos';
+      filtrarTarjetas();
+    });
+  });
+
+  filtrarTarjetas();
+
+  document.querySelectorAll('.btn-editar-proyecto').forEach(btn => {
+    btn.addEventListener('click', function() {
+      document.getElementById('editarId').value = this.getAttribute('data-id') || '';
+      document.getElementById('editarNombre').value = this.getAttribute('data-nombre') || '';
+      document.getElementById('editarDesc').value = this.getAttribute('data-desc') || '';
+      document.getElementById('editarTipo').value = this.getAttribute('data-tipo') || 'patronaje';
+      document.getElementById('editarEstado').value = this.getAttribute('data-estado') || 'activo';
+    });
+  });
+
+  document.querySelectorAll('.btn-eliminar-proyecto').forEach(btn => {
+    btn.addEventListener('click', function(e) {
+      e.preventDefault();
+      const id = this.getAttribute('data-id');
+      const nombre = this.getAttribute('data-nombre') || 'este proyecto';
+
+      const ejecutarEliminacion = function() {
+        document.getElementById('eliminarId').value = id;
+        document.getElementById('formEliminarProyecto').submit();
+      };
+
+      if (typeof Swal !== 'undefined') {
+        Swal.fire({
+          title: '¿Eliminar proyecto?',
+          text: `Se eliminará "${nombre}". Podrás archivarlo si prefieres conservarlo.`,
+          icon: 'warning',
+          showCancelButton: true,
+          confirmButtonColor: '#e74c3c',
+          cancelButtonColor: '#34495e',
+          confirmButtonText: 'Sí, eliminar',
+          cancelButtonText: 'Cancelar',
+          background: '#0d071c',
+          color: '#ffffff'
+        }).then((result) => {
+          if (result.isConfirmed) ejecutarEliminacion();
+        });
+      } else if (confirm(`¿Estás seguro de eliminar el proyecto "${nombre}"?`)) {
+        ejecutarEliminacion();
+      }
+    });
+  });
+});
+</script>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

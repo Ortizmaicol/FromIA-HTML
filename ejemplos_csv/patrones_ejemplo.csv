@@ -1,0 +1,7 @@
+nombre,descripcion,tipo,estado
+Chaqueta Bomber 2026,Molde base talla M en dril liviano,patronaje,activo
+Vestido Gala Noche,Diseño asimétrico con caída en seda,diseño,activo
+,Esta fila no tiene nombre y debe reportarse como error,patronaje,activo
+Sudadera Oversize 3D,Simulación de caída en algodón fleece,3d,activo
+Camisa Formal Inválida,Tipo incorrecto para probar validación,invalido,activo
+Conjunto Deportivo Mixto,Patronaje y render 3D combinado,mixto,archivado

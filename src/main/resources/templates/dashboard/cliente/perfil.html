@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<div class="dashboard-wrapper">
+  <aside th:replace="~{fragments/layout :: sidebarCliente('perfil')}"></aside>
+
+  <!-- Contenido Cliente: Mi Perfil -->
+  <main class="main-panel">
+
+    <div class="mb-4">
+      <h1 class="welcome-title mb-1">Mi Perfil 👤</h1>
+      <p class="welcome-subtitle mb-0">Gestiona tu información personal, datos de contacto, membresía e historial de facturación.</p>
+    </div>
+
+    <!-- Alertas de Feedback -->
+    <div th:if="${mensajeExito}" class="alert alert-success d-flex align-items-center mb-4"
+         style="background: rgba(46, 204, 113, 0.15); border: 1px solid #2ecc71; color: #7bed9f; border-radius: 12px; padding: 14px 20px;" role="alert">
+      <i class="bi bi-check-circle-fill me-2 fs-5"></i>
+      <div th:text="${mensajeExito}"></div>
+    </div>
+
+    <div th:if="${mensajeError}" class="alert alert-danger d-flex align-items-center mb-4"
+         style="background: rgba(231, 76, 60, 0.15); border: 1px solid #e74c3c; color: #ff8080; border-radius: 12px; padding: 14px 20px;" role="alert">
+      <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i>
+      <div th:text="${mensajeError}"></div>
+    </div>
+
+    <!-- SECCIÓN 1: DATOS DE USUARIO Y EDICIÓN DE CONTACTO -->
+    <div class="stat-card-custom mb-4" style="background: #0f0a21; border: 1px solid rgba(255, 255, 255, 0.08);">
+      <div class="d-flex align-items-center justify-content-between mb-4 pb-3" style="border-bottom: 1px solid rgba(255, 255, 255, 0.06);">
+        <div class="d-flex align-items-center gap-3">
+          <div style="width: 52px; height: 52px; border-radius: 50%; background: linear-gradient(135deg, #6c5ce7 0%, #336699 100%); display: flex; align-items: center; justify-content: center; font-size: 1.6rem; color: #ffffff;">
+            <i class="bi bi-person-fill"></i>
+          </div>
+          <div>
+            <h2 class="text-white mb-0" style="font-size: 1.3rem; font-weight: 700;"
+                th:text="${usuarioActual.nombreCompleto}">Usuario</h2>
+            <span style="font-size: 0.8rem; color: #8c89a4;">Cuenta de usuario registrada</span>
+          </div>
+        </div>
+
+        <div>
+          <span class="stat-pill stat-pill-green">
+            <i class="bi bi-shield-check me-1"></i>
+            <span th:text="${#strings.capitalize(usuarioActual.estadoUsr)}">Activo</span>
+          </span>
+        </div>
+      </div>
+
+      <form method="POST" th:action="@{/cliente/perfil}" novalidate>
+        <div class="row g-3">
+          <div class="col-12 col-md-6">
+            <label class="form-label" style="font-size: 0.78rem; font-weight: 700; color: #8a87a2; text-transform: uppercase;">Nombre</label>
+            <div class="input-group">
+              <span class="input-group-text" style="background-color: #0b071a; border-color: rgba(255,255,255,0.1); color: #888;">
+                <i class="bi bi-lock-fill"></i>
+              </span>
+              <input type="text" class="form-control" th:value="${usuarioActual.nombre}"
+                     style="background-color: #0b071a; border-color: rgba(255,255,255,0.1); color: #aaa; cursor: not-allowed;" readonly disabled />
+            </div>
+          </div>
+
+          <div class="col-12 col-md-6">
+            <label class="form-label" style="font-size: 0.78rem; font-weight: 700; color: #8a87a2; text-transform: uppercase;">Apellido</label>
+            <div class="input-group">
+              <span class="input-group-text" style="background-color: #0b071a; border-color: rgba(255,255,255,0.1); color: #888;">
+                <i class="bi bi-lock-fill"></i>
+              </span>
+              <input type="text" class="form-control" th:value="${usuarioActual.apellido}"
+                     style="background-color: #0b071a; border-color: rgba(255,255,255,0.1); color: #aaa; cursor: not-allowed;" readonly disabled />
+            </div>
+          </div>
+
+          <div class="col-12 col-md-6">
+            <label class="form-label" style="font-size: 0.78rem; font-weight: 700; color: #8a87a2; text-transform: uppercase;">Rol Asignado</label>
+            <div class="input-group">
+              <span class="input-group-text" style="background-color: #0b071a; border-color: rgba(255,255,255,0.1); color: #888;">
+                <i class="bi bi-person-badge"></i>
+              </span>
+              <input type="text" class="form-control" th:value="${usuarioActual.rol != null ? #strings.capitalize(usuarioActual.rol.nombRol) : 'Cliente'}"
+                     style="background-color: #0b071a; border-color: rgba(255,255,255,0.1); color: #aaa; cursor: not-allowed;" readonly disabled />
+            </div>
+          </div>
+
+          <div class="col-12 col-md-6">
+            <label class="form-label" style="font-size: 0.78rem; font-weight: 700; color: #8a87a2; text-transform: uppercase;">Fecha de Registro</label>
+            <div class="input-group">
+              <span class="input-group-text" style="background-color: #0b071a; border-color: rgba(255,255,255,0.1); color: #888;">
+                <i class="bi bi-calendar-event"></i>
+              </span>
+              <input type="text" class="form-control"
+                     th:value="${usuarioActual.creadoEn != null ? #temporals.format(usuarioActual.creadoEn, 'dd/MM/yyyy HH:mm') : 'N/A'}"
+                     style="background-color: #0b071a; border-color: rgba(255,255,255,0.1); color: #aaa; cursor: not-allowed;" readonly disabled />
+            </div>
+          </div>
+
+          <!-- Correo Electrónico (EDITABLE) -->
+          <div class="col-12 col-md-6 mt-4">
+            <label for="inputEmail" class="form-label" style="font-size: 0.78rem; font-weight: 700; color: #5dade2; text-transform: uppercase;">
+              <i class="bi bi-pencil-square me-1"></i> Correo Electrónico (Editable)
+            </label>
+            <div class="input-group">
+              <span class="input-group-text" style="background-color: #17112e; border-color: rgba(93, 173, 226, 0.4); color: #5dade2;">
+                <i class="bi bi-envelope-fill"></i>
+              </span>
+              <input type="email" id="inputEmail" name="email" class="form-control" th:value="${usuarioActual.email}" required
+                     style="background-color: #17112e; border-color: rgba(93, 173, 226, 0.4); color: #ffffff;" />
+            </div>
+            <div class="form-text" style="color: #8c89a4; font-size: 0.75rem;">Se utilizará para iniciar sesión y recibir notificaciones.</div>
+          </div>
+
+          <!-- Teléfono (EDITABLE) -->
+          <div class="col-12 col-md-6 mt-4">
+            <label for="inputTelefono" class="form-label" style="font-size: 0.78rem; font-weight: 700; color: #5dade2; text-transform: uppercase;">
+              <i class="bi bi-pencil-square me-1"></i> Teléfono (Editable)
+            </label>
+            <div class="input-group">
+              <span class="input-group-text" style="background-color: #17112e; border-color: rgba(93, 173, 226, 0.4); color: #5dade2;">
+                <i class="bi bi-telephone-fill"></i>
+              </span>
+              <input type="tel" id="inputTelefono" name="telefono" class="form-control" th:value="${usuarioActual.telefono}" placeholder="Ej: 3001234567"
+                     style="background-color: #17112e; border-color: rgba(93, 173, 226, 0.4); color: #ffffff;" />
+            </div>
+            <div class="form-text" style="color: #8c89a4; font-size: 0.75rem;">Número de contacto directo (7 a 15 dígitos).</div>
+          </div>
+        </div>
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center mt-4 pt-3" style="border-top: 1px solid rgba(255, 255, 255, 0.06);">
+          <small style="color: #8c89a4; font-size: 0.78rem;">
+            <i class="bi bi-info-circle me-1"></i> Solo el correo y teléfono pueden ser modificados por el usuario.
+          </small>
+          <button type="submit" class="btn btn-primary" style="border-radius: 20px; font-weight: 600; padding: 9px 24px;">
+            <i class="bi bi-check2-circle me-1"></i> Guardar Cambios
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- SECCIÓN 2: ESTADO DE LA MEMBRESÍA -->
+    <div class="stat-card-custom mb-4" style="background: linear-gradient(135deg, rgba(23, 16, 51, 0.9) 0%, rgba(11, 7, 26, 0.95) 100%); border: 1px solid rgba(255, 255, 255, 0.1);">
+      <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+        <h3 class="text-white mb-0" style="font-size: 1.15rem; font-weight: 700;">
+          <i class="bi bi-gem me-2 text-info"></i> Estado de tu Membresía
+        </h3>
+        <div>
+          <a th:if="${suscripcion != null and suscripcion.estadoReal == 'vencida'}" th:href="@{/cliente/membresia}"
+             class="btn btn-success btn-sm" style="border-radius: 20px; font-weight: 600; padding: 6px 18px; background-color: #27ae60; border: none;">
+            <i class="bi bi-arrow-repeat me-1"></i> Renovar Membresía
+          </a>
+          <a th:if="${suscripcion == null or suscripcion.estadoReal != 'vencida'}" th:href="@{/cliente/membresia}"
+             class="btn btn-primary btn-sm" style="border-radius: 20px; font-weight: 600; padding: 6px 18px;">
+            <i class="bi bi-arrow-repeat me-1"></i> Cambiar / Mejorar Plan
+          </a>
+        </div>
+      </div>
+
+      <div class="row align-items-center g-4 pt-2">
+        <div class="col-12 col-md-5" style="border-right: 1px solid rgba(255, 255, 255, 0.08);">
+          <div class="d-flex align-items-center gap-3 mb-2">
+            <div style="width: 48px; height: 48px; border-radius: 12px; background: rgba(51, 102, 153, 0.25); display: flex; align-items: center; justify-content: center; font-size: 1.4rem; color: #5dade2;">
+              <i class="bi bi-gem"></i>
+            </div>
+            <div>
+              <span style="font-size: 0.72rem; color: #8a87a2; text-transform: uppercase; font-weight: 700;">Plan Actual</span>
+              <h4 class="text-white mb-0" style="font-size: 1.4rem; font-weight: 800;"
+                  th:text="${suscripcion != null ? suscripcion.nombrePlan : 'Plan Gratuito'}">Plan Gratuito</h4>
+            </div>
+          </div>
+
+          <div class="mt-3">
+            <th:block th:if="${suscripcion != null}">
+              <span th:if="${suscripcion.estadoReal == 'activa'}" class="stat-pill stat-pill-green" style="font-size: 0.78rem; padding: 4px 12px;">
+                <i class="bi bi-check-circle-fill me-1"></i> Estado: Activa
+              </span>
+              <span th:if="${suscripcion.estadoReal == 'vencida'}" class="stat-pill"
+                    style="font-size: 0.78rem; padding: 4px 12px; background: rgba(231, 76, 60, 0.2); color: #ff6b6b; border: 1px solid rgba(231, 76, 60, 0.4);">
+                <i class="bi bi-exclamation-triangle-fill me-1"></i> Estado: Vencida
+              </span>
+              <span th:if="${suscripcion.estadoReal != 'activa' and suscripcion.estadoReal != 'vencida'}"
+                    class="stat-pill stat-pill-gray" style="font-size: 0.78rem; padding: 4px 12px;">
+                <i class="bi bi-x-circle-fill me-1"></i> Estado: <span th:text="${#strings.capitalize(suscripcion.estadoReal)}"></span>
+              </span>
+              <span class="stat-pill stat-pill-gray ms-2" style="font-size: 0.78rem; padding: 4px 12px;">
+                Ciclo: <span th:text="${#strings.capitalize(suscripcion.ciclo)}"></span>
+              </span>
+            </th:block>
+            <span th:if="${suscripcion == null}" class="stat-pill stat-pill-gray" style="font-size: 0.78rem; padding: 4px 12px;">
+              Sin suscripción activa
+            </span>
+          </div>
+        </div>
+
+        <div class="col-12 col-md-7">
+          <div class="row g-3 text-start">
+            <div class="col-6 col-sm-3">
+              <div style="font-size: 0.72rem; color: #8a87a2; font-weight: 700;">PRECIO</div>
+              <div class="text-white fw-bold fs-5 mt-1">
+                <th:block th:if="${suscripcion != null}">
+                  $<span th:text="${#numbers.formatDecimal(suscripcion.precioActual, 1, 2)}">0.00</span>
+                  <span style="font-size: 0.7rem; color: #888;">USD</span>
+                </th:block>
+                <th:block th:if="${suscripcion == null}">$0.00</th:block>
+              </div>
+            </div>
+
+            <div class="col-6 col-sm-3">
+              <div style="font-size: 0.72rem; color: #8a87a2; font-weight: 700;">INICIO</div>
+              <div class="text-white fw-bold mt-1" style="font-size: 0.92rem;"
+                   th:text="${suscripcion != null and suscripcion.fechaInicio != null ? #temporals.format(suscripcion.fechaInicio, 'dd/MM/yyyy') : 'N/A'}">N/A</div>
+            </div>
+
+            <div class="col-6 col-sm-3">
+              <div style="font-size: 0.72rem; color: #8a87a2; font-weight: 700;">VENCE / FACTURA</div>
+              <div class="text-white fw-bold mt-1" style="font-size: 0.92rem;">
+                <span th:text="${suscripcion != null and suscripcion.fechaFin != null ? #temporals.format(suscripcion.fechaFin, 'dd/MM/yyyy') : 'N/A'}">N/A</span>
+                <div th:if="${suscripcion != null and suscripcion.estadoReal == 'vencida'}" style="font-size: 0.7rem; color: #ff6b6b; font-weight: 600;">(Periodo Expirado)</div>
+              </div>
+            </div>
+
+            <div class="col-6 col-sm-3">
+              <div style="font-size: 0.72rem; color: #8a87a2; font-weight: 700;">DÍAS RESTANTES</div>
+              <div class="text-white fw-bold mt-1" style="font-size: 0.92rem;">
+                <th:block th:if="${suscripcion != null and suscripcion.estadoReal == 'activa'}">
+                  <span th:style="'font-weight: 800; font-size: 1.05rem; color:' + (${diasRestantes > 5} ? '#2ecc71' : '#f39c12')"
+                        th:text="${diasRestantes}">0</span> días
+                </th:block>
+                <th:block th:if="${suscripcion != null and suscripcion.estadoReal == 'vencida'}">
+                  <span style="color: #ff6b6b; font-weight: 800; font-size: 1rem;">0 días</span>
+                  <div style="font-size: 0.7rem; color: #ff8080; font-weight: 500;">
+                    Venció hace <span th:text="${suscripcion.diasVencido}">0</span> d
+                  </div>
+                </th:block>
+                <span th:if="${suscripcion == null or (suscripcion.estadoReal != 'activa' and suscripcion.estadoReal != 'vencida')}" style="color: #888;">0 días</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECCIÓN 3: HISTORIAL DE PAGOS Y FACTURAS -->
+    <div class="projects-box">
+      <div class="projects-top">
+        <h2>Historial de Facturas y Pagos</h2>
+        <span style="font-size: 0.85rem; color: #888;">Registro contable de tu cuenta</span>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-dark table-hover mb-0 align-middle" style="background: transparent;">
+          <thead>
+            <tr style="background: rgba(30, 20, 60, 0.8); border-bottom: 2px solid rgba(255, 255, 255, 0.12);">
+              <th style="padding: 16px 20px; font-size: 0.88rem; font-weight: 800; color: #c8c4e6; letter-spacing: 0.6px; text-transform: uppercase;">N° FACTURA</th>
+              <th style="padding: 16px 16px; font-size: 0.88rem; font-weight: 800; color: #c8c4e6; letter-spacing: 0.6px; text-transform: uppercase;">CONCEPTO / PLAN</th>
+              <th style="padding: 16px 16px; font-size: 0.88rem; font-weight: 800; color: #c8c4e6; letter-spacing: 0.6px; text-transform: uppercase;">MONTO</th>
+              <th style="padding: 16px 16px; font-size: 0.88rem; font-weight: 800; color: #c8c4e6; letter-spacing: 0.6px; text-transform: uppercase;">MÉTODO</th>
+              <th style="padding: 16px 16px; font-size: 0.88rem; font-weight: 800; color: #c8c4e6; letter-spacing: 0.6px; text-transform: uppercase;">FECHA</th>
+              <th style="padding: 16px 20px; font-size: 0.88rem; font-weight: 800; color: #c8c4e6; letter-spacing: 0.6px; text-transform: uppercase; text-align: right;">ESTADO</th>
+            </tr>
+          </thead>
+          <tbody style="font-family: 'Montserrat', sans-serif; font-size: 0.88rem; color: #ffffff;">
+            <tr th:each="pago : ${historialPagos}" style="border-bottom: 1px solid rgba(255,255,255,0.06); color: #ffffff;">
+              <td style="padding: 16px 20px; color: #ffffff; font-weight: 500;"
+                  th:text="${pago.nroTransaccion != null and !pago.nroTransaccion.isEmpty() ? pago.nroTransaccion : 'FAC-' + pago.idPago}"></td>
+              <td style="padding: 16px 16px; color: #ffffff; font-weight: 500;"
+                  th:text="${pago.suscripcion != null and pago.suscripcion.plan != null ? pago.suscripcion.plan.nombrePlan : 'Membresía FormAI'}"></td>
+              <td style="padding: 16px 16px; color: #ffffff; font-weight: 500;">
+                $<span th:text="${#numbers.formatDecimal(pago.monto, 1, 2)}">0.00</span>
+                <span th:text="${pago.moneda != null ? pago.moneda : 'USD'}">USD</span>
+              </td>
+              <td style="padding: 16px 16px; color: #ffffff; font-weight: 500; text-transform: capitalize;" th:text="${pago.metodo}"></td>
+              <td style="padding: 16px 16px; color: #ffffff; font-weight: 500;"
+                  th:text="${pago.creadoEn != null ? #temporals.format(pago.creadoEn, 'dd/MM/yyyy HH:mm') : ''}"></td>
+              <td style="padding: 16px 20px; text-align: right;">
+                <span th:if="${pago.estado == 'completado'}" class="stat-pill stat-pill-green">Completado</span>
+                <span th:if="${pago.estado == 'pendiente'}" class="stat-pill" style="color: #f39c12; background: rgba(243, 156, 18, 0.15);">Pendiente</span>
+                <span th:if="${pago.estado != 'completado' and pago.estado != 'pendiente'}" class="stat-pill stat-pill-gray" th:text="${#strings.capitalize(pago.estado)}"></span>
+              </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(historialPagos)}">
+              <td colspan="6" class="text-center text-muted py-4">
+                <i class="bi bi-receipt fs-3 d-block mb-2 text-secondary"></i>
+                No tienes transacciones registradas en este momento.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

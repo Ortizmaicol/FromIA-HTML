@@ -1,0 +1,6 @@
+nombre,apellido,telefono,email,password,rol
+Camila,Rojas,3001112233,camila.rojas.csv@gmail.com,ClaveSegura1,cliente
+Andres,Gomez,3104445566,andres.gomez.csv@gmail.com,ClaveSegura2,cliente
+,SinNombre,3000000000,invalido@gmail.com,Clave1234,cliente
+Laura,Perez,3209998877,correo-sin-arroba,Clave1234,cliente
+Mateo,Diaz,3152223344,mateo.diaz.csv@gmail.com,123,cliente
